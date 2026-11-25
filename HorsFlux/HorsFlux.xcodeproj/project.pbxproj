@@ -1,0 +1,422 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		2E50EDD312FA133241820636 /* BrowserController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 983B3B1925BE143372FFEE8D /* BrowserController.swift */; };
+		30B9165A5D473251A6FCEA18 /* WebKitFilterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FAA2F6BB7707FAFE3B2FE1 /* WebKitFilterTests.swift */; };
+		7C9967B81BCB8782C750D824 /* HorsFluxApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 293D6EB9E94F6F4E9268A37E /* HorsFluxApp.swift */; };
+		AF921CF9AC9162E9EB654AE2 /* NavigationPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 659C18974A9D0AB9C2D12609 /* NavigationPolicyTests.swift */; };
+		D6EBDCB71390F524DADCBFBD /* filters.js in Resources */ = {isa = PBXBuildFile; fileRef = 9CB621FDBC19B8D8DB082BE6 /* filters.js */; };
+		DB149E5E3710E395B85E26CC /* Platform.swift in Sources */ = {isa = PBXBuildFile; fileRef = 366FB07485534F6F9BE8C8A1 /* Platform.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		C43DA1068B555C895E784E27 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 1604D844BEDCE1608EDD087C /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E5E141636B92CD920EB78541;
+			remoteInfo = HorsFlux;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		117D423BFC32940781F3019C /* HorsFlux.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = HorsFlux.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		293D6EB9E94F6F4E9268A37E /* HorsFluxApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HorsFluxApp.swift; sourceTree = "<group>"; };
+		366FB07485534F6F9BE8C8A1 /* Platform.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Platform.swift; sourceTree = "<group>"; };
+		45BDA425387A10A72702AC13 /* HorsFluxTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = HorsFluxTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		659C18974A9D0AB9C2D12609 /* NavigationPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationPolicyTests.swift; sourceTree = "<group>"; };
+		983B3B1925BE143372FFEE8D /* BrowserController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserController.swift; sourceTree = "<group>"; };
+		9CB621FDBC19B8D8DB082BE6 /* filters.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = filters.js; sourceTree = "<group>"; };
+		F1FAA2F6BB7707FAFE3B2FE1 /* WebKitFilterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebKitFilterTests.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		11DA2DF35823EB7451FE0FD8 /* Rules */ = {
+			isa = PBXGroup;
+			children = (
+				9CB621FDBC19B8D8DB082BE6 /* filters.js */,
+			);
+			path = Rules;
+			sourceTree = "<group>";
+		};
+		4EC02DD28ED764D1DC1D53DB /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				983B3B1925BE143372FFEE8D /* BrowserController.swift */,
+				293D6EB9E94F6F4E9268A37E /* HorsFluxApp.swift */,
+				366FB07485534F6F9BE8C8A1 /* Platform.swift */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		56F6F34DCE7A5ACC0C43D1A9 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				117D423BFC32940781F3019C /* HorsFlux.app */,
+				45BDA425387A10A72702AC13 /* HorsFluxTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		659C289B62F5156A3B38BFAF /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				659C18974A9D0AB9C2D12609 /* NavigationPolicyTests.swift */,
+				F1FAA2F6BB7707FAFE3B2FE1 /* WebKitFilterTests.swift */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		B82BD4FE4E7A0C09CAE2500B = {
+			isa = PBXGroup;
+			children = (
+				11DA2DF35823EB7451FE0FD8 /* Rules */,
+				4EC02DD28ED764D1DC1D53DB /* Sources */,
+				659C289B62F5156A3B38BFAF /* Tests */,
+				56F6F34DCE7A5ACC0C43D1A9 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		E4B3B1DA8553595482EFA186 /* HorsFluxTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6052789A051346DBE287FDA2 /* Build configuration list for PBXNativeTarget "HorsFluxTests" */;
+			buildPhases = (
+				732F6D673B9C79857C334062 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				FA7A808FFBAFCC9EC38BF4BA /* PBXTargetDependency */,
+			);
+			name = HorsFluxTests;
+			packageProductDependencies = (
+			);
+			productName = HorsFluxTests;
+			productReference = 45BDA425387A10A72702AC13 /* HorsFluxTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		E5E141636B92CD920EB78541 /* HorsFlux */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6177125CE243E6CF47B24606 /* Build configuration list for PBXNativeTarget "HorsFlux" */;
+			buildPhases = (
+				942729E8015FB780DFA9F7E2 /* Sources */,
+				91B818219F0297440979CD98 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = HorsFlux;
+			packageProductDependencies = (
+			);
+			productName = HorsFlux;
+			productReference = 117D423BFC32940781F3019C /* HorsFlux.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		1604D844BEDCE1608EDD087C /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = FBA9069C2FC6AA4DA6C72F1F /* Build configuration list for PBXProject "HorsFlux" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = B82BD4FE4E7A0C09CAE2500B;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 56F6F34DCE7A5ACC0C43D1A9 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				E5E141636B92CD920EB78541 /* HorsFlux */,
+				E4B3B1DA8553595482EFA186 /* HorsFluxTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		91B818219F0297440979CD98 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D6EBDCB71390F524DADCBFBD /* filters.js in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		732F6D673B9C79857C334062 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AF921CF9AC9162E9EB654AE2 /* NavigationPolicyTests.swift in Sources */,
+				30B9165A5D473251A6FCEA18 /* WebKitFilterTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		942729E8015FB780DFA9F7E2 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2E50EDD312FA133241820636 /* BrowserController.swift in Sources */,
+				7C9967B81BCB8782C750D824 /* HorsFluxApp.swift in Sources */,
+				DB149E5E3710E395B85E26CC /* Platform.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		FA7A808FFBAFCC9EC38BF4BA /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E5E141636B92CD920EB78541 /* HorsFlux */;
+			targetProxy = C43DA1068B555C895E784E27 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		1582E694E14491E4B4B078DE /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		1A3F189C4EE4E1E8C26D6454 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/HorsFlux.app/HorsFlux";
+			};
+			name = Debug;
+		};
+		3A841D67CDC59BCDEC8D780D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Hors Flux";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = personal.horsflux.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		9729F43944C299E0264B47D4 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/HorsFlux.app/HorsFlux";
+			};
+			name = Release;
+		};
+		BE644AC1A529F42209C4DF8A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		F9928930E7A8BF2CBB80A767 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Hors Flux";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = personal.horsflux.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		6052789A051346DBE287FDA2 /* Build configuration list for PBXNativeTarget "HorsFluxTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1A3F189C4EE4E1E8C26D6454 /* Debug */,
+				9729F43944C299E0264B47D4 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		6177125CE243E6CF47B24606 /* Build configuration list for PBXNativeTarget "HorsFlux" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1582E694E14491E4B4B078DE /* Debug */,
+				BE644AC1A529F42209C4DF8A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		FBA9069C2FC6AA4DA6C72F1F /* Build configuration list for PBXProject "HorsFlux" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F9928930E7A8BF2CBB80A767 /* Debug */,
+				3A841D67CDC59BCDEC8D780D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 1604D844BEDCE1608EDD087C /* Project object */;
+}

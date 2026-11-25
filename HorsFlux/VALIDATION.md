@@ -1,0 +1,105 @@
+# Validation du 23 novembre 2026
+
+## Ajout Snapchat du 25 novembre — validation suspendue
+
+Le code inclut désormais Snapchat en mode conversations uniquement : entrée dans le lanceur, URL de chat officielle, domaine d’authentification exact, règles CSS dédiées et protections de routes natives et internes contre Spotlight, Stories et les autres surfaces de découverte ciblées. Les liens vers un contenu de découverte précis restent visibles dans les messages, mais leur lecteur est bloqué dans cette première intégration.
+
+L’ajout est marqué expérimental dans l’interface. Les règles reposent sur les familles de routes et les attributs sémantiques de navigation ; les variantes DOM authentifiées ne sont pas établies. Une surface contrôlée uniquement par l’état interne du site, sans route ou attribut ciblé, n’est pas encore couverte de façon vérifiée.
+
+**Mise à jour du 25 novembre, après demande explicite de rebuild sur iPhone :** la compilation iOS a réussi, puis l’application a été installée et lancée sur l’iPhone 12 Pro Max sous le même identifiant `personal.horsflux.pbfncnvlal`, sans désinstallation. `devicectl` confirme le lancement et le processus actif. Le profil de signature utilisé expire le 30 novembre à 14 h 06, heure d’Alger.
+
+Aucun test automatisé ni essai fonctionnel Snapchat n’a été lancé. Aucun compte Snapchat n’a été créé ou connecté et aucune autorisation caméra/microphone n’a été demandée. Les résultats de 14 tests ci-dessous concernent exclusivement la V1 antérieure à Snapchat. La compilation réussie ne valide pas les sélecteurs JavaScript ou la connexion au service.
+
+Produit : `/tmp/horsflux-current-device-build/Build/Products/Debug-iphoneos/HorsFlux.app`. Journaux locaux : `/tmp/horsflux-current-device-build.log`, `/tmp/horsflux-current-device-install.log`, `/tmp/horsflux-current-device-launch.log`.
+
+À reprendre seulement sur demande : compilation, régressions de navigation et de portée des filtres, authentification réelle, visibilité des conversations et masquage des commandes de découverte dans les variantes du site. Snapchat documente les conversations sur navigateur de bureau ; la compatibilité avec notre WKWebView iOS reste à vérifier.
+
+## V1 après retour utilisateur — accueils conservés
+
+L’utilisateur a testé l’ancienne version sur son iPhone et signalé que l’entrée Instagram ouvrait uniquement les messages et que YouTube ne montrait que la recherche. Ces comportements venaient des deux réglages activés par défaut, pas d’un besoin confirmé pour cette V1.
+
+La V1 ouvre Instagram sur son accueil et conserve les vidéos de l’accueil YouTube. Les deux interrupteurs ont été retirés de l’interface et leurs anciennes valeurs ne sont plus lues. Le code des restrictions optionnelles reste couvert par les tests pour un éventuel mode futur. Les boutons Reels sont également masqués lorsqu’ils sont des liens de découverte dans un simple `div`, avec URL relative ou absolue, paramètres ou fragment. Un lien de clip précis dans une conversation reste visible, mais sa lecture Reels demeure bloquée ; sa lecture individuelle n’est pas livrée dans cette V1.
+
+**14 tests réussis, 0 échec, 0 ignoré**, dont un nouveau test WebKit de l’accueil Instagram : pas de redirection vers les messages, boutons de découverte masqués, publications/messages/recherche conservés, domaines ressemblants non filtrés et blocage du lecteur avec retour vers l’accueil. Les tests existants vérifient désormais explicitement que les restrictions des accueils sont optionnelles et désactivées par défaut. [Rapport V1](../validation/2026-11-23-v1-tests.json).
+
+L’accueil YouTube de la V1 a été vérifié visuellement dans le simulateur, sur le site réel : des vidéos ordinaires sont présentes et l’onglet Shorts est absent. La nouvelle barre native ne comporte plus les deux options qui produisaient les accueils restreints. Les contrôles sur fixtures ne prouvent pas encore le masquage sur toutes les variantes authentifiées d’Instagram : l’essai sur le compte réel de l’utilisateur reste nécessaire.
+
+Une version physique V1 avait été compilée et signée, mais sa mise à jour n’a pas abouti. L’utilisateur a ensuite explicitement demandé d’arrêter la recherche de l’iPhone : **les tests et le développement se poursuivent uniquement dans le simulateur iOS sur macOS**. Aucune installation physique ne doit être retentée sans nouvelle demande. Le store WebKit n’a pas été effacé.
+
+Résultats détaillés locaux : `/tmp/horsflux-v1-tests.xcresult`, `/tmp/horsflux-v1-tests.log` et `/tmp/horsflux-v1-device-build.log`. Les sections suivantes décrivent les vérifications de l’ancienne version et l’installation initiale.
+
+Cette validation concerne notre application indépendante. L’implémentation exacte de SocialLite sur iOS demeure **non vérifiée**. Le nom « Hors Flux » et la planche visuelle restent des propositions.
+
+## Environnement et conservation
+
+- Projet actif : `/Users/mac/Desktop/CODE/Mobile/Anti-Scroll/HorsFlux`.
+- Originaux conservés dans `/Users/mac/Documents/Codex/2026-11-07/the/outputs`. Le projet, les documents et la planche ont été copiés en conservant leurs liens relatifs. Les archives, APK, décompilations et caches n’ont pas été importés.
+- Xcode 26.5 ; simulateur iPhone 16 Pro, iOS 26.5. Binaire final compilé, installé par les tests et relancé pour les derniers contrôles publics.
+- Aucun changement du projet Xcode, du minimum iOS 17, des réglages, de la signature ou des contrôleurs natifs. Aucun backend ajouté.
+
+## Défauts reproduits et correction
+
+| Surface observée sans compte | Avant | Correction | Après sur site réel |
+| --- | --- | --- | --- |
+| Navigation mobile YouTube | Onglet Shorts visible et cliquable ; le composant n’a ni `href` ni `tab-identifier` | Masquer `ytm-pivot-bar-item-renderer:has(.pivot-shorts)` | Onglet absent visuellement ; `display: none` confirmé dans le DOM |
+| Résultats YouTube | Les cartes Shorts sont masquées mais leurs conteneurs restent visibles, hauteur mesurée 36 px | Masquer `grid-shelf-view-model:has(ytm-shorts-lockup-view-model)` | Quatre conteneurs mesurés à `display: none`, hauteur 0 ; 35 composants de résultats ordinaires toujours présents |
+
+L’inspection utilise uniquement les pages publiques dans le WKWebView de l’application via l’inspecteur Safari. Les fixtures sont des extraits structurels réduits, sans chemins SVG, données de compte, cookies ou messages. Les sélecteurs ne dépendent pas du libellé traduit.
+
+## Tests automatisés
+
+**13 tests réussis, 0 échec, 0 test ignoré** : quatre tests Swift de politique de navigation et neuf tests WebKit. Les sept tests initiaux sont conservés.
+
+Les six nouveaux tests vérifient l’onglet mobile inséré après le chargement, le rayon actuel et la conservation d’une grille ordinaire, les changements internes de route, l’effet du réglage YouTube, le blocage des lecteurs et la sortie vers une page autorisée ou d’authentification.
+
+Le nouveau test de l’onglet a échoué avant la correction : le composant restait visible. Les fixtures WebKit sont maintenant hébergées dans une fenêtre de test, car une vue détachée suspend `requestAnimationFrame`. `loadHTMLString` ne fournit pas ici de véritable pile Retour : les fixtures vérifient les changements de route et événements `popstate`, et le bouton Retour est contrôlé séparément sur le site réel.
+
+Commande depuis le dossier `HorsFlux` :
+
+```sh
+xcodebuild test -project HorsFlux.xcodeproj -scheme HorsFlux \
+  -destination 'platform=iOS Simulator,name=Hors Flux Test' \
+  -derivedDataPath /tmp/horsflux-implementation-build \
+  CODE_SIGNING_ALLOWED=NO
+```
+
+Le [rapport JSON final](../validation/2026-11-23-tests.json) est conservé dans le projet. Les résultats détaillés locaux sont dans `/tmp/horsflux-validated-tests.xcresult` et `/tmp/horsflux-validated-tests.log` ; ces fichiers temporaires peuvent être nettoyés par macOS.
+
+## Parcours publics
+
+Tous les résultats ci-dessous concernent un simulateur, sans compte connecté, le 23 novembre 2026.
+
+| Parcours | Statut | Observation et limite |
+| --- | --- | --- |
+| YouTube, accueil filtré | Réussi sur la variante observée | Navigation restante accessible ; onglet Shorts retiré |
+| Recherche depuis l’interface | Réussi | Recherche publique « Big Buck Bunny Blender » et résultats chargés |
+| Lecture classique | Réussi | Film public Blender lancé ; images en mouvement et `video.currentTime > 0` avec `paused == false` confirmés |
+| Commentaires | Partiel | Panneau ouvert et contenu chargé, puis fermé. Défilement et rédaction non validés ; aucun commentaire envoyé |
+| Retour | Réussi | Bouton natif du navigateur : lecteur classique vers les résultats chargés |
+| Recharger | Réussi | Recherche rechargée, résultats et navigation disponibles |
+| Lien Shorts choisi | Réussi | `https://m.youtube.com/shorts/S9_y89O3J5Y` devient `/watch` avec le même identifiant ; `shorts-player == false` |
+| Flux `/shorts/` sans identifiant | Réussi | Navigation annulée avec le message natif « Le flux Shorts est bloqué. » ; la page précédente reste visible |
+| Nouvelle fenêtre prise en charge | Réussi | `window.open` vers une recherche publique, avec geste simulé dans l’inspecteur, charge la recherche dans le WKWebView existant |
+| Instagram, entrée par la boîte de réception | Partiel | Redirection vers la page officielle de connexion ; formulaire visible. Aucun identifiant saisi |
+| Seconde langue réelle | Non vérifié | Une navigation avec `hl=fr` a conservé `lang="en-GB"` ; elle ne valide pas une variante française |
+| Connexion Instagram/Google, challenges et messagerie | Non vérifié | Intervention de l’utilisateur nécessaire |
+| Session après fermeture et relancement | Non vérifié | Aucun compte connecté ; la persistance nominale du store WebKit ne suffit pas à conclure |
+| Plein écran, Picture in Picture, interruptions réseau, boucle de redirection réelle | Non vérifié | À contrôler sur iPhone ; ne pas déduire leur fonctionnement de la configuration WebKit |
+
+Les liens Reels Instagram restent strictement bloqués, y compris ceux reçus dans les DMs. Les routes sont couvertes par les tests, mais aucun échange réel ni clic sur un message privé n’a été testé. Les recommandations sous une vidéo YouTube et la classification des cartes Reels intégrées au fil Instagram restent hors de cette correction.
+
+## Intervention nécessaire sur l’iPhone
+
+1. Ouvrir le projet fourni dans Xcode, connecter et déverrouiller l’iPhone. Accepter les confirmations de confiance et de Developer Mode si elles apparaissent.
+2. Dans Signing & Capabilities, sélectionner sa Personal Team et un identifiant de bundle unique. La connexion Apple et les confirmations restent effectuées par l’utilisateur.
+3. Lancer l’application sur l’iPhone puis saisir les identifiants et codes de confirmation uniquement dans les pages officielles Instagram/Google. Ne pas les copier dans le chat ou les journaux.
+4. Vérifier la boîte de réception, effectuer soi-même un échange de test, ouvrir les liens reçus, contrôler Retour et relancer l’application pour vérifier la session. Un Reel reçu doit rester bloqué dans cette version.
+5. Vérifier une vidéo classique, le plein écran, les commentaires et la reprise après une interruption réseau. Si Google refuse le navigateur intégré, consigner le refus sans contournement.
+
+## Installation physique effectuée le 23 novembre 2026
+
+La version iPhone a ensuite été compilée, signée, installée et lancée sur l’iPhone 12 Pro Max sous iOS 26.6.1. L’utilisateur a rétabli la connexion USB puis approuvé son profil développeur sur le téléphone. `devicectl` confirme le lancement et la présence du processus `HorsFlux`.
+
+L’identifiant de cette installation est `personal.horsflux.pbfncnvlal`. L’équipe et cet identifiant ont été fournis comme paramètres de compilation, sans changer les réglages partagés du projet. Le profil actuel expire le **30 novembre 2026 à 14 h 06, heure d’Alger**. Le produit signé est dans `/tmp/horsflux-device-build/Build/Products/Debug-iphoneos/HorsFlux.app` ; il pourra être reconstruit pour renouveler l’installation.
+
+Cette étape confirme l’installation et le lancement, pas la connexion aux réseaux. Les essais de compte, messages, session et lecture sur appareil physique restent à effectuer par l’utilisateur. Aucun identifiant ou code de connexion n’a été collecté.
