@@ -21,7 +21,7 @@ enum Platform: String, CaseIterable, Identifiable {
         }
     }
     var subtitle: String? {
-        self == .snapchat ? "Conversations uniquement · expérimental" : nil
+        self == .snapchat ? "Connexion indisponible sur iPhone" : nil
     }
     var home: URL {
         switch self {
@@ -73,7 +73,7 @@ struct NavigationPolicy {
     let platform: Platform
     let settings: FilterSettings
 
-    func decide(_ url: URL) -> NavigationDecision {
+    func decide(_ url: URL, selectedReelID: String? = nil) -> NavigationDecision {
         guard url.scheme == "https", let host = url.host?.lowercased(),
               url.user == nil, url.password == nil,
               url.port == nil || url.port == 443 else {
@@ -85,22 +85,15 @@ struct NavigationPolicy {
         switch platform {
         case .instagram:
             if let first = components.first, ["reel", "reels", "tv"].contains(first) {
-                return .block("L’accès au lecteur Reels est bloqué.")
+                if let id = InstagramReel.id(in: url), id == selectedReelID { return .allow }
+                return .block("Un seul Reel choisi à la fois. Retour à la page précédente.")
             }
             if components.isEmpty && settings.hideInstagramFeed {
                 return .replace(Platform.instagramInbox)
             }
         case .youtube:
             if components.first == "shorts" {
-                guard components.count == 2 else {
-                    return .block("Le flux Shorts est bloqué.")
-                }
-                let id = components[1]
-                let valid = id.range(of: "^[A-Za-z0-9_-]{11}$", options: .regularExpression) != nil
-                guard valid else { return .block("Ce lien Shorts n’est pas reconnu.") }
-                var target = URLComponents(string: "https://m.youtube.com/watch")!
-                target.queryItems = [URLQueryItem(name: "v", value: id)]
-                return .replace(target.url!)
+                return .block("Les Shorts sont désactivés, y compris les liens partagés.")
             }
         case .snapchat:
             // Keep the account flow and chat routes intact. Discovery is a separate surface.
@@ -117,4 +110,35 @@ struct NavigationPolicy {
         }
         return .allow
     }
+}
+
+enum InstagramReel {
+    static func id(in url: URL) -> String? {
+        guard url.scheme == "https", let host = url.host?.lowercased(), Platform.instagram.owns(host),
+              url.user == nil, url.password == nil, url.port == nil || url.port == 443 else { return nil }
+        let parts = url.path.split(separator: "/").map(String.init)
+        guard parts.count == 2, ["reel", "reels", "tv"].contains(parts[0]),
+              parts[1].range(of: "^[A-Za-z0-9_-]{1,128}$", options: .regularExpression) != nil else { return nil }
+        return parts[1]
+    }
+
+    static func isViewer(_ url: URL) -> Bool {
+        ["reel", "reels", "tv"].contains(url.path.split(separator: "/").first.map(String.init) ?? "")
+    }
+}
+
+struct SingleReelSession {
+    private(set) var id: String?
+    private(set) var entered = false
+    private(set) var blocked = false
+
+    mutating func select(_ candidate: String, userInitiated: Bool) -> Bool {
+        guard userInitiated, !blocked else { return false }
+        if let id { return id == candidate }
+        id = candidate
+        return true
+    }
+    mutating func enter() { if id != nil { entered = true } }
+    mutating func block() { blocked = true }
+    mutating func clear() { self = SingleReelSession() }
 }

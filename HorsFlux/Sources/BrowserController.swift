@@ -1,29 +1,61 @@
 import SwiftUI
 import WebKit
+import AVFoundation
 
 @MainActor
 final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate {
     let webView: WKWebView
     let platform: Platform
     private let policy: NavigationPolicy
+    private let bridge = ReelMessageBridge()
+    private var reelSession = SingleReelSession()
+    private var originURL: URL?
+    private var originItem: WKBackForwardListItem?
+    private var lastAllowedURL: URL?
     private var lastReplacement: (url: URL, time: Date)?
+    private var returnTask: Task<Void, Never>?
+    private var backObservation: NSKeyValueObservation?
     @Published var notice: String?
     @Published var externalURL: URL?
+    @Published var canGoBack = false
+    @Published var reelBlocked = false
+    @Published var microphoneDenied = false
+
+    static let routeHook = """
+        (() => {
+            if (window.top !== window || window.__hfRouteHook) return;
+            window.__hfRouteHook = true;
+            for (const name of ['pushState', 'replaceState']) {
+                const original = history[name];
+                history[name] = function(...args) {
+                    const result = original.apply(this, args);
+                    dispatchEvent(new Event('horsflux:route'));
+                    return result;
+                };
+            }
+        })();
+        """
 
     static func filterSource(platform: Platform, settings: FilterSettings) throws -> String {
         guard let file = Bundle.main.url(forResource: "filters", withExtension: "js") else {
             throw CocoaError(.fileNoSuchFile)
         }
-        let source = try String(contentsOf: file, encoding: .utf8)
+        var source = try String(contentsOf: file, encoding: .utf8)
+        if platform == .instagram {
+            guard let guardFile = Bundle.main.url(forResource: "reel-guard", withExtension: "js") else {
+                throw CocoaError(.fileNoSuchFile)
+            }
+            source += "\n" + (try String(contentsOf: guardFile, encoding: .utf8))
+        }
         let data = try JSONEncoder().encode(settings)
-        let config = String(decoding: data, as: UTF8.self)
-        return source.replacingOccurrences(of: "__HF_CONFIG__", with: config)
+        return source.replacingOccurrences(of: "__HF_CONFIG__", with: String(decoding: data, as: UTF8.self))
             .replacingOccurrences(of: "__HF_PLATFORM__", with: platform.rawValue)
     }
 
     init(platform: Platform, settings: FilterSettings) {
         self.platform = platform
         policy = NavigationPolicy(platform: platform, settings: settings)
+        lastAllowedURL = platform.home
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .default()
         configuration.allowsInlineMediaPlayback = true
@@ -31,15 +63,27 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
         let source = try? Self.filterSource(platform: platform, settings: settings)
         if let source {
             configuration.userContentController.addUserScript(
+                WKUserScript(source: Self.routeHook, injectionTime: .atDocumentStart,
+                             forMainFrameOnly: true, in: .page))
+            configuration.userContentController.addUserScript(
                 WKUserScript(source: source, injectionTime: .atDocumentStart,
-                             forMainFrameOnly: true, in: .page)
-            )
+                             forMainFrameOnly: true, in: .defaultClient))
+        }
+        if platform == .instagram {
+            configuration.userContentController.addScriptMessageHandler(
+                bridge, contentWorld: .defaultClient, name: "horsFluxReel")
         }
         webView = WKWebView(frame: .zero, configuration: configuration)
         super.init()
+        bridge.owner = self
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
+        webView.scrollView.contentInsetAdjustmentBehavior = .never
+        webView.scrollView.keyboardDismissMode = .interactive
+        backObservation = webView.observe(\.canGoBack, options: [.initial, .new]) { [weak self] view, _ in
+            Task { @MainActor [weak self] in self?.canGoBack = view.canGoBack }
+        }
         #if DEBUG
         webView.isInspectable = true
         #endif
@@ -51,24 +95,136 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
     }
 
     func open(_ url: URL) {
+        clearReelSession()
         notice = nil
         externalURL = nil
         webView.load(URLRequest(url: url))
     }
 
-    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
+    func reload() {
+        notice = nil
+        externalURL = nil
+        webView.reload()
+    }
+
+    private func clearReelSession() {
+        returnTask?.cancel()
+        returnTask = nil
+        reelSession.clear()
+        originURL = nil
+        originItem = nil
+        reelBlocked = false
+    }
+
+    private func selectReel(_ id: String, userInitiated: Bool) -> Bool {
+        let isNew = reelSession.id == nil
+        guard reelSession.select(id, userInitiated: userInitiated) else { return false }
+        if isNew {
+            originURL = lastAllowedURL ?? platform.home
+            let candidates = [webView.backForwardList.currentItem].compactMap { $0 } + webView.backForwardList.backList.reversed()
+            originItem = candidates.first(where: { $0.url == originURL })
+        }
+        return true
+    }
+
+    private func isAuthentication(_ url: URL) -> Bool {
+        platform.allowsAuthentication(url.host?.lowercased() ?? "") ||
+        ["accounts", "challenge", "two_factor", "oauth"].contains(url.path.split(separator: "/").first.map(String.init) ?? "")
+    }
+
+    private func observeRoute() {
+        guard let url = webView.url, platform.owns(url.host?.lowercased() ?? ""),
+              !isAuthentication(url), !InstagramReel.isViewer(url) else { return }
+        lastAllowedURL = url
+        if reelSession.entered && !reelSession.blocked { clearReelSession() }
+    }
+
+    func returnToReelOrigin() {
+        let target = originURL ?? lastAllowedURL ?? platform.home
+        let item = originItem
+        clearReelSession()
+        notice = "Un seul Reel à la fois. Tu es revenu à ta page précédente."
+        externalURL = nil
+        if let item, webView.backForwardList.backList.contains(where: { $0 === item }) {
+            webView.go(to: item)
+        } else {
+            webView.load(URLRequest(url: target))
+        }
+    }
+
+    private func blockReel() {
+        guard !reelBlocked else { return }
+        reelSession.block()
+        reelBlocked = true
+        webView.evaluateJavaScript("document.querySelectorAll('video').forEach(v => v.pause())",
+                                   in: nil, in: .defaultClient, completionHandler: nil)
+        returnTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 1_200_000_000)
+            guard !Task.isCancelled else { return }
+            self?.returnToReelOrigin()
+        }
+    }
+
+    fileprivate func handleReelMessage(_ message: WKScriptMessage,
+                                      reply: @escaping (Any?, String?) -> Void) {
+        guard platform == .instagram, message.webView === webView, message.frameInfo.isMainFrame,
+              message.frameInfo.securityOrigin.protocol == "https",
+              [0, 443].contains(message.frameInfo.securityOrigin.port),
+              platform.owns(message.frameInfo.securityOrigin.host.lowercased()),
+              let body = message.body as? [String: Any], let kind = body["kind"] as? String else {
+            reply(nil, "Origin not allowed")
+            return
+        }
+        switch kind {
+        case "ready": break
+        case "select":
+            guard let id = body["id"] as? String,
+                  let url = URL(string: "https://www.instagram.com/reel/" + id + "/"),
+                  InstagramReel.id(in: url) == id else { reply(nil, "Invalid selection"); return }
+            observeRoute()
+            guard selectReel(id, userInitiated: true) else { blockReel(); reply(nil, "Selection blocked"); return }
+        case "enter": reelSession.enter()
+        case "route": observeRoute()
+        case "block": blockReel()
+        case "return": returnToReelOrigin()
+        default: reply(nil, "Unknown event"); return
+        }
+        reply(["id": reelSession.blocked ? NSNull() : (reelSession.id as Any? ?? NSNull()),
+               "blocked": reelSession.blocked], nil)
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-        // Player resources and embedded frames retain their normal navigation.
-        if navigationAction.targetFrame?.isMainFrame == false {
-            decisionHandler(.allow)
-            return
+        if action.targetFrame?.isMainFrame == false { decisionHandler(.allow); return }
+        guard let url = action.request.url else { decisionHandler(.cancel); return }
+        if platform == .instagram, let id = InstagramReel.id(in: url), reelSession.id == nil {
+            if action.navigationType == .linkActivated,
+               action.sourceFrame.isMainFrame,
+               action.sourceFrame.securityOrigin.protocol == "https",
+               platform.owns(action.sourceFrame.securityOrigin.host.lowercased()) {
+                observeRoute()
+                _ = selectReel(id, userInitiated: true)
+            } else {
+                // A site can turn a trusted click into location.assign or a popup. Read only
+                // the intent captured by our isolated-world trusted-event listener, never page JS.
+                webView.evaluateJavaScript("window.__hfReelIntent", in: nil, in: .defaultClient) { [weak self] result in
+                    guard let self else { decisionHandler(.cancel); return }
+                    if case .success(let value) = result, value as? String == id {
+                        _ = self.selectReel(id, userInitiated: true)
+                    }
+                    self.applyPolicy(url, decisionHandler: decisionHandler)
+                }
+                return
+            }
         }
-        guard let url = navigationAction.request.url else {
-            decisionHandler(.cancel)
-            return
-        }
-        switch policy.decide(url) {
+        applyPolicy(url, decisionHandler: decisionHandler)
+    }
+
+    private func applyPolicy(_ url: URL, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        switch policy.decide(url, selectedReelID: reelSession.blocked ? nil : reelSession.id) {
         case .allow:
+            if platform == .instagram, InstagramReel.id(in: url) == reelSession.id,
+               reelSession.id != nil { reelSession.enter() }
             decisionHandler(.allow)
         case .replace(let target):
             decisionHandler(.cancel)
@@ -81,7 +237,8 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
             webView.load(URLRequest(url: target))
         case .block(let message):
             decisionHandler(.cancel)
-            notice = message
+            if platform == .instagram && InstagramReel.isViewer(url) { blockReel() }
+            else { notice = message }
         case .external(let url):
             decisionHandler(.cancel)
             externalURL = url
@@ -89,32 +246,70 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
         }
     }
 
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { observeRoute() }
+
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
-                 for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-        if navigationAction.targetFrame == nil, let url = navigationAction.request.url {
-            open(url)
+                 for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if action.targetFrame == nil, let url = action.request.url {
+            // The navigation delegate has already approved this URL. Preserve the Reel session.
+            notice = nil
+            externalURL = nil
+            webView.load(URLRequest(url: url))
         }
         return nil
     }
 
-    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!,
-                 withError error: Error) {
-        record(error)
+    static func permitsMicrophone(platform: Platform, origin: URL, page: URL?, isMainFrame: Bool) -> Bool {
+        guard platform == .instagram, isMainFrame, origin.scheme == "https",
+              origin.user == nil, origin.password == nil, origin.port == nil || origin.port == 443,
+              platform.owns(origin.host?.lowercased() ?? ""), let page,
+              page.scheme == "https", page.user == nil, page.password == nil,
+              page.port == nil || page.port == 443, platform.owns(page.host?.lowercased() ?? ""),
+              page.host?.lowercased() == origin.host?.lowercased() else { return false }
+        return page.path == "/direct" || page.path.hasPrefix("/direct/")
     }
 
-    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-        record(error)
+    func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin,
+                 initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType,
+                 decisionHandler: @escaping (WKPermissionDecision) -> Void) {
+        let originURL = URL(string: "\(origin.protocol)://\(origin.host):\(origin.port == 0 ? 443 : origin.port)")
+        guard type == .microphone, let originURL,
+              Self.permitsMicrophone(platform: platform, origin: originURL, page: webView.url,
+                                     isMainFrame: frame.isMainFrame) else {
+            decisionHandler(.deny)
+            return
+        }
+        let authorization = AVCaptureDevice.authorizationStatus(for: .audio)
+        if authorization == .denied || authorization == .restricted {
+            microphoneDenied = true
+            notice = "Le microphone est désactivé. Autorise-le dans les réglages pour enregistrer un vocal Instagram."
+            decisionHandler(.deny)
+        } else {
+            microphoneDenied = false
+            decisionHandler(.prompt)
+        }
     }
 
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { record(error) }
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { record(error) }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         notice = "La page s’est arrêtée. Utilise Recharger pour réessayer."
     }
-
     private func record(_ error: Error) {
         let failure = error as NSError
-        guard failure.code != NSURLErrorCancelled,
+        guard !(failure.domain == NSURLErrorDomain && failure.code == NSURLErrorCancelled),
               !(failure.domain == WKError.errorDomain && failure.code == 102) else { return }
         notice = "La page n’a pas pu se charger. Vérifie ta connexion puis réessaie."
+    }
+}
+
+@MainActor
+private final class ReelMessageBridge: NSObject, WKScriptMessageHandlerWithReply {
+    weak var owner: BrowserController?
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage,
+                               replyHandler: @escaping (Any?, String?) -> Void) {
+        guard let owner else { replyHandler(nil, "Browser closed"); return }
+        owner.handleReelMessage(message, reply: replyHandler)
     }
 }
 

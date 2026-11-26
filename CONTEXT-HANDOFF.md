@@ -1,5 +1,11 @@
 # Hors Flux — complete project handoff
 
+## Problème Snapchat du 26 novembre — accès indisponible confirmé
+
+Après le retour utilisateur signalant une page avec un lien vers Snapchat Web et aucune connexion utilisable, l’ouverture a été reproduite sans compte dans le WKWebView du simulateur. Le mode par défaut charge la page officielle `mobile-landing.html`. Un essai avec le mode bureau standard `WKWebpagePreferences.preferredContentMode = .desktop` atteint une page Snapchat « Browser not supported », qui précise que le service est prévu pour les ordinateurs et non les téléphones/tablettes. L’essai a été retiré du code final ; aucun user-agent personnalisé ni contournement d’authentification n’a été introduit.
+
+Snapchat est maintenant marqué « Connexion indisponible sur iPhone ». Son entrée ouvre un écran natif expliquant la limite et proposant le partage du lien officiel pour un ordinateur, sans instancier BrowserController. Les règles expérimentales sont conservées pour une future solution compatible. **La connexion et les conversations Snapchat ne sont pas résolues.** Le code final a compilé et son écran a été vérifié dans le simulateur. Aucune installation physique, connexion à un compte ou suite de tests n’a été effectuée pendant ce diagnostic. Instagram et YouTube conservent leurs réglages. Les sections suivantes sont l’historique.
+
 ## Ajout Snapchat du 25 novembre 2026 — compilé et installé, comportement non vérifié
 
 L’utilisateur a demandé d’arrêter les essais en cours et de travailler sur Snapchat. Il a choisi explicitement **« uniquement les conversations »**. L’énumération des plateformes, le lanceur et les filtres incluent maintenant Snapchat, avec une indication expérimentale. Le point d’entrée est `https://www.snapchat.com/web/`, avec authentification sur le domaine exact `accounts.snapchat.com`. Les filtres sont désormais sélectionnés explicitement par plateforme, au lieu de traiter tout service non Instagram comme YouTube. Les routes et entrées Spotlight, Stories, Discover, Lenses et Map sont couvertes par une première politique de blocage et un écran de retour vers les conversations pour les transitions internes.

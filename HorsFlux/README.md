@@ -1,6 +1,8 @@
 # Hors Flux
 
-V1 iPhone indépendante pour Instagram et YouTube, avec une intégration Snapchat expérimentale en cours. SwiftUI, WebKit, filtres locaux JavaScript et CSS. Minimum iOS 17. Le nom reste provisoire.
+V1 iPhone indépendante pour Instagram et YouTube. L’accès aux conversations Snapchat est actuellement indisponible dans notre navigateur iPhone. SwiftUI, WebKit, filtres locaux JavaScript et CSS. Minimum iOS 17. Le nom reste provisoire.
+
+**État du 26 novembre : problème Snapchat reproduit.** En mode mobile, le site charge `mobile-landing.html`. Le mode bureau standard de WebKit atteint une page Snapchat « Browser not supported » indiquant que le service est réservé aux ordinateurs, pas aux téléphones ou tablettes. Le lanceur ouvre maintenant une explication native au lieu de présenter les conversations comme accessibles. Cette modification a compilé et a été vérifiée dans le simulateur ; elle n’a pas été installée sur l’iPhone physique. Aucun compte n’a été utilisé et aucune identité de navigateur n’a été falsifiée. La connexion Snapchat reste non résolue.
 
 **État du 25 novembre : compilation et installation effectuées sur demande explicite.** La version incluant Snapchat a été recompilée, installée sur l’iPhone 12 Pro Max et relancée avec succès. Aucun test automatisé ni essai de compte Snapchat n’a été exécuté ; son comportement reste expérimental et non vérifié.
 
@@ -26,7 +28,7 @@ Le nom du simulateur ci-dessus correspond à celui créé pour les tests dans ce
 
 - Instagram commence sur son **accueil normal**. Les messages, la recherche et les publications habituelles restent accessibles ; les boutons d’entrée Reels sont masqués et le lecteur Reels reste bloqué, y compris pour les liens reçus.
 - YouTube conserve son **accueil et ses vidéos habituelles**. Les boutons et rayons Shorts sont masqués ; un lien Shorts précis tente de s’ouvrir dans le lecteur classique.
-- Snapchat apparaît comme **expérimental, conversations uniquement**. Le code ouvre `https://www.snapchat.com/web/`, autorise l’authentification sur `accounts.snapchat.com` et prévoit le masquage des entrées de découverte ainsi que le blocage des routes Spotlight, Stories, Discover, Lenses et Map. Les autres pages publiques sont renvoyées vers les conversations ; les routes de connexion restent autorisées. La connexion et l’interface réelle dans WKWebView ne sont pas encore vérifiées.
+- Snapchat affiche **« Connexion indisponible sur iPhone »**, avec une explication et une action de partage du lien officiel pour un ordinateur. Les règles expérimentales de conversations uniquement restent dans le code pour une éventuelle solution compatible, mais le lanceur n’ouvre plus ce navigateur bloqué.
 - La V1 ne propose plus les options « Masquer le fil Instagram » et « Masquer l’accueil YouTube ». Les anciennes valeurs enregistrées sont ignorées, même après mise à jour d’une installation existante. Le store WebKit n’est pas effacé.
 - Les pages sont les sites officiels, avec leur propre connexion. Les sessions sont gérées par WebKit.
 - Les liens externes demandent une action explicite pour ouvrir Safari. Le filtrage s’applique dans le navigateur de l’application.

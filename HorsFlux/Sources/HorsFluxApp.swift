@@ -12,9 +12,13 @@ struct HomeView: View {
         NavigationStack {
             List {
                 Section("Ouvrir un réseau") {
-                    ForEach(Platform.allCases) { platform in
+                    ForEach(Platform.allCases.filter { $0 != .snapchat }) { platform in
                         NavigationLink {
-                            BrowserScreen(platform: platform)
+                            if platform == .snapchat {
+                                SnapchatAvailabilityScreen()
+                            } else {
+                                BrowserScreen(platform: platform)
+                            }
                         } label: {
                             Label {
                                 VStack(alignment: .leading, spacing: 3) {
@@ -31,8 +35,7 @@ struct HomeView: View {
                 }
                 Section("V1 · Navigation filtrée") {
                     Text("Retrouve l’accueil Instagram, tes messages et les vidéos YouTube habituelles. Les boutons Reels et Shorts sont masqués.")
-                    Text("Le flux Reels est bloqué. Un lien Shorts précis s’ouvre dans le lecteur vidéo classique.")
-                    Text("Snapchat : conversations uniquement, sans Spotlight, Stories ni découverte. La connexion dans ce navigateur reste à vérifier.")
+                    Text("Un Reel choisi à la fois : au passage au suivant, retour à ta page précédente. Les Stories restent normales. Les Shorts YouTube sont entièrement bloqués.")
                     Text("Connecte-toi sur les pages officielles. Le nom Hors Flux est provisoire.")
                 }
                 .font(.footnote)
@@ -43,51 +46,101 @@ struct HomeView: View {
     }
 }
 
+struct SnapchatAvailabilityScreen: View {
+    var body: some View {
+        ContentUnavailableView {
+            Label("Connexion Snapchat indisponible", systemImage: "laptopcomputer")
+        } description: {
+            Text("Snapchat Web demande un navigateur sur ordinateur. Sur ce navigateur iPhone, il affiche une page promotionnelle ou refuse l’accès, même en mode bureau. Les conversations Snapchat ne sont donc pas disponibles dans cette version.")
+        } actions: {
+            ShareLink(item: Platform.snapchat.home) {
+                Label("Partager le lien pour un ordinateur", systemImage: "square.and.arrow.up")
+            }
+        }
+        .navigationTitle("Snapchat")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
 struct BrowserScreen: View {
     @StateObject private var controller: BrowserController
     @Environment(\.openURL) private var openURL
+    @Environment(\.dismiss) private var dismiss
+    @State private var keyboardVisible = false
 
     init(platform: Platform) {
-        // Ignore the prototype's saved feed-off switches, including existing true values.
-        // Keep the same persistent WebKit store and app identifier when updating the device.
         _controller = StateObject(wrappedValue: BrowserController(platform: platform, settings: FilterSettings()))
     }
 
     var body: some View {
         VStack(spacing: 0) {
             if let notice = controller.notice {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(notice).font(.callout)
-                    HStack {
-                        Button("Retour au réseau") { controller.open(controller.platform.home) }
-                        if let external = controller.externalURL {
-                            Button("Ouvrir Safari") { openURL(external) }
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(alignment: .top, spacing: 8) {
+                        Text(notice).font(.callout).frame(maxWidth: .infinity, alignment: .leading)
+                        Button { controller.notice = nil } label: {
+                            Image(systemName: "xmark").frame(minWidth: 44, minHeight: 44)
+                        }
+                        .accessibilityLabel("Fermer le message")
+                    }
+                    if let external = controller.externalURL {
+                        Button("Ouvrir Safari") { openURL(external) }
+                    }
+                    if controller.microphoneDenied {
+                        Button("Réglages du microphone") {
+                            if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                         }
                     }
-                    .font(.callout.weight(.medium))
                 }
-                .padding()
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.regularMaterial)
+                .padding(.horizontal, 12).padding(.vertical, 6)
+                .background(Color(uiColor: .secondarySystemBackground))
             }
-            BrowserView(controller: controller)
-        }
-        .navigationTitle(controller.platform.title)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItemGroup(placement: .bottomBar) {
-                Button { controller.webView.goBack() } label: {
-                    Label("Page précédente", systemImage: "chevron.left")
-                }
-                Spacer()
-                Button { controller.open(controller.platform.home) } label: {
-                    Label("Accueil du réseau", systemImage: "house")
-                }
-                Spacer()
-                Button { controller.notice = nil; controller.webView.reload() } label: {
-                    Label("Recharger", systemImage: "arrow.clockwise")
+            ZStack {
+                BrowserView(controller: controller)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if controller.reelBlocked {
+                    VStack(spacing: 16) {
+                        Image(systemName: "hand.raised").font(.largeTitle).accessibilityHidden(true)
+                        Text("Un seul Reel à la fois").font(.title2.weight(.semibold))
+                            .accessibilityAddTraits(.isHeader)
+                        Text("Retour à la page où tu avais choisi ce Reel…")
+                            .multilineTextAlignment(.center)
+                        Button("Revenir maintenant") { controller.returnToReelOrigin() }
+                            .buttonStyle(.borderedProminent).controlSize(.large)
+                    }
+                    .padding(24)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color(uiColor: .systemBackground))
                 }
             }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if !keyboardVisible {
+                VStack(spacing: 0) {
+                    Divider()
+                    HStack(spacing: 8) {
+                        browserButton("Réseaux", icon: "square.grid.2x2") { dismiss() }
+                        Spacer(minLength: 0)
+                        browserButton("Page précédente", icon: "chevron.left") { controller.webView.goBack() }
+                            .disabled(!controller.canGoBack)
+                        Spacer(minLength: 0)
+                        browserButton("Accueil du réseau", icon: "house") { controller.open(controller.platform.home) }
+                        Spacer(minLength: 0)
+                        browserButton("Recharger", icon: "arrow.clockwise") { controller.reload() }
+                    }
+                    .padding(.horizontal, 12)
+                    .background(Color(uiColor: .secondarySystemBackground))
+                }
+            }
+        }
+        .toolbar(.hidden, for: .navigationBar, .bottomBar)
+        .navigationBarBackButtonHidden(true)
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardVisible = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardVisible = false }
+    }
+
+    private func browserButton(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Image(systemName: icon).frame(minWidth: 44, minHeight: 44) }
+            .accessibilityLabel(title)
     }
 }

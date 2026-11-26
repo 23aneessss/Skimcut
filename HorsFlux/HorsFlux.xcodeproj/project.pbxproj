@@ -11,6 +11,7 @@
 		30B9165A5D473251A6FCEA18 /* WebKitFilterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FAA2F6BB7707FAFE3B2FE1 /* WebKitFilterTests.swift */; };
 		7C9967B81BCB8782C750D824 /* HorsFluxApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 293D6EB9E94F6F4E9268A37E /* HorsFluxApp.swift */; };
 		AF921CF9AC9162E9EB654AE2 /* NavigationPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 659C18974A9D0AB9C2D12609 /* NavigationPolicyTests.swift */; };
+		C583CEE5FD5B820B7AAF7245 /* reel-guard.js in Resources */ = {isa = PBXBuildFile; fileRef = A7B858A4891132E5F01DD99D /* reel-guard.js */; };
 		D6EBDCB71390F524DADCBFBD /* filters.js in Resources */ = {isa = PBXBuildFile; fileRef = 9CB621FDBC19B8D8DB082BE6 /* filters.js */; };
 		DB149E5E3710E395B85E26CC /* Platform.swift in Sources */ = {isa = PBXBuildFile; fileRef = 366FB07485534F6F9BE8C8A1 /* Platform.swift */; };
 /* End PBXBuildFile section */
@@ -33,6 +34,7 @@
 		659C18974A9D0AB9C2D12609 /* NavigationPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationPolicyTests.swift; sourceTree = "<group>"; };
 		983B3B1925BE143372FFEE8D /* BrowserController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserController.swift; sourceTree = "<group>"; };
 		9CB621FDBC19B8D8DB082BE6 /* filters.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = filters.js; sourceTree = "<group>"; };
+		A7B858A4891132E5F01DD99D /* reel-guard.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "reel-guard.js"; sourceTree = "<group>"; };
 		F1FAA2F6BB7707FAFE3B2FE1 /* WebKitFilterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebKitFilterTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -41,6 +43,7 @@
 			isa = PBXGroup;
 			children = (
 				9CB621FDBC19B8D8DB082BE6 /* filters.js */,
+				A7B858A4891132E5F01DD99D /* reel-guard.js */,
 			);
 			path = Rules;
 			sourceTree = "<group>";
@@ -159,6 +162,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				D6EBDCB71390F524DADCBFBD /* filters.js in Resources */,
+				C583CEE5FD5B820B7AAF7245 /* reel-guard.js in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -258,6 +262,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 2;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -272,9 +277,11 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Hors Flux";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Enregistrer un message vocal Instagram lorsque vous utilisez le bouton microphone.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.2.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = personal.horsflux.app;
@@ -350,6 +357,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 2;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -370,9 +378,11 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Hors Flux";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Enregistrer un message vocal Instagram lorsque vous utilisez le bouton microphone.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.2.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;

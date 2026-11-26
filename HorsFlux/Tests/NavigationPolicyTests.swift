@@ -2,15 +2,48 @@ import XCTest
 @testable import HorsFlux
 
 final class NavigationPolicyTests: XCTestCase {
-    func testShortCanUseRegularPlayerAndBareFeedIsBlocked() {
+    func testEveryShortIsBlockedWithoutConvertingToRegularPlayer() {
         let policy = NavigationPolicy(platform: .youtube, settings: FilterSettings())
-        XCTAssertEqual(policy.decide(URL(string: "https://m.youtube.com/shorts/S9_y89O3J5Y")!),
-                       .replace(URL(string: "https://m.youtube.com/watch?v=S9_y89O3J5Y")!))
-        guard case .block = policy.decide(URL(string: "https://m.youtube.com/shorts/")!) else {
-            return XCTFail("The endless Shorts feed must be blocked.")
+        for host in ["m.youtube.com", "www.youtube.com", "youtube.com"] {
+            for path in ["/shorts", "/shorts/", "/shorts/S9_y89O3J5Y?feature=share"] {
+                guard case .block = policy.decide(URL(string: "https://" + host + path)!) else {
+                    return XCTFail("Every Shorts route must be blocked.")
+                }
+            }
         }
         XCTAssertEqual(policy.decide(URL(string: "https://m.youtube.com/results?search_query=swift")!), .allow)
         XCTAssertEqual(policy.decide(URL(string: "https://m.youtube.com/watch?v=S9_y89O3J5Y")!), .allow)
+    }
+
+    func testOnlySelectedInstagramReelIsAllowedAndStoriesStayNormal() {
+        let policy = NavigationPolicy(platform: .instagram, settings: FilterSettings())
+        let chosen = URL(string: "https://www.instagram.com/reel/first_clip/?share=1")!
+        XCTAssertEqual(InstagramReel.id(in: chosen), "first_clip")
+        XCTAssertEqual(policy.decide(chosen, selectedReelID: "first_clip"), .allow)
+        for path in ["/reel/next_clip/", "/reels/", "/reel/first_clip/extra/"] {
+            guard case .block = policy.decide(URL(string: "https://www.instagram.com" + path)!, selectedReelID: "first_clip") else {
+                return XCTFail("A selection must not authorize another clip or the discovery feed.")
+            }
+        }
+        for path in ["/stories/friend/123/", "/direct/t/123/", "/explore/search/"] {
+            XCTAssertEqual(policy.decide(URL(string: "https://www.instagram.com" + path)!), .allow)
+        }
+        XCTAssertNil(InstagramReel.id(in: URL(string: "https://www.instagram.com.attacker.example/reel/first_clip/")!))
+    }
+
+    func testReelSessionNeedsIntentAndCannotSwitchOrRenewAfterBlocking() {
+        var session = SingleReelSession()
+        XCTAssertFalse(session.select("first", userInitiated: false))
+        XCTAssertTrue(session.select("first", userInitiated: true))
+        session.enter()
+        XCTAssertTrue(session.entered)
+        XCTAssertFalse(session.select("second", userInitiated: true))
+        XCTAssertTrue(session.select("first", userInitiated: true))
+        session.block()
+        XCTAssertFalse(session.select("first", userInitiated: true))
+        session.clear()
+        XCTAssertNil(session.id)
+        XCTAssertTrue(session.select("second", userInitiated: true))
     }
 
     func testInstagramKeepsMessagesAndSearchAndBlocksReels() {

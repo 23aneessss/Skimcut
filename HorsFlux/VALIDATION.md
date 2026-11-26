@@ -1,5 +1,21 @@
 # Validation du 23 novembre 2026
 
+## Diagnostic Snapchat du 26 novembre — connexion non résolue
+
+Le signalement utilisateur a été reproduit dans le simulateur iPhone 16 Pro sous iOS 26.5, sans compte :
+
+| Étape | Résultat observé |
+| --- | --- |
+| Code du 25 novembre, affichage WebKit par défaut | Snapchat charge `mobile-landing.html`, une page promotionnelle mobile et non un formulaire de connexion aux conversations |
+| Essai du mode bureau standard de WebKit, uniquement pour Snapchat | Page Snapchat « Browser not supported » ; le texte indique Chrome, Edge ou Safari sur ordinateur, pas téléphone ou tablette |
+| Code final de présentation | L’entrée Snapchat porte la mention « Connexion indisponible sur iPhone » et ouvre une explication native avec une action de partage du lien pour un ordinateur |
+
+Le mode bureau d’essai a été retiré car il ne rétablit pas l’accès. Aucun user-agent personnalisé, export de session, contournement d’authentification ou effacement de données WebKit n’a été utilisé. La compilation finale pour simulateur a réussi et l’écran natif a été vérifié visuellement. L’accès Snapchat aux conversations reste indisponible dans ce build ; ce changement corrige la présentation trompeuse, pas la connexion au service. Instagram et YouTube n’ont pas changé de configuration.
+
+Aucune suite de tests n’a été relancée, aucun identifiant n’a été saisi et aucun iPhone physique n’a été recherché ou mis à jour pour ce diagnostic. Les 14 tests historiques ne constituent pas une validation du service Snapchat.
+
+Journaux locaux : `/tmp/horsflux-snapchat-baseline-build.log`, `/tmp/horsflux-snapchat-desktop-build.log`, `/tmp/horsflux-snapchat-availability-build.log`. Produit final : `/tmp/horsflux-snapchat-fix-build/Build/Products/Debug-iphonesimulator/HorsFlux.app`.
+
 ## Ajout Snapchat du 25 novembre — validation suspendue
 
 Le code inclut désormais Snapchat en mode conversations uniquement : entrée dans le lanceur, URL de chat officielle, domaine d’authentification exact, règles CSS dédiées et protections de routes natives et internes contre Spotlight, Stories et les autres surfaces de découverte ciblées. Les liens vers un contenu de découverte précis restent visibles dans les messages, mais leur lecteur est bloqué dans cette première intégration.

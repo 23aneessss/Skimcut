@@ -31,6 +31,8 @@
     `;
     const youtubeCSS = `
         ytm-reel-shelf-renderer, ytm-shorts-lockup-view-model,
+        ytm-video-with-context-renderer:has(a[href^="/shorts/"]),
+        ytd-video-renderer:has(a[href^="/shorts/"]),
         ytd-reel-shelf-renderer, ytd-rich-section-renderer:has(ytd-reel-shelf-renderer),
         ytm-rich-section-renderer:has(ytm-reel-shelf-renderer),
         ytm-rich-section-renderer:has(ytm-shorts-lockup-view-model),
@@ -118,11 +120,6 @@
                 location.replace("/direct/inbox/");
                 return;
             }
-            if (/^\/(reels?|tv)(\/|$)/.test(path)) {
-                guardViewer("Les Reels sont bloqués dans Hors Flux.", settings.hideInstagramFeed ? "/direct/inbox/" : "/");
-            } else {
-                document.getElementById("horsflux-blocked")?.remove();
-            }
         } else if (platform === "snapchat") {
             const components = path.split("/").filter(Boolean);
             const surface = components[0] === "web" ? components[1] : components[0];
@@ -134,26 +131,7 @@
                 document.getElementById("horsflux-blocked")?.remove();
             }
         } else if (platform === "youtube" && /^\/shorts(\/|$)/.test(path)) {
-            const match = path.match(/^\/shorts\/([A-Za-z0-9_-]{11})\/?$/);
-            if (!match) {
-                guardViewer("Le flux Shorts est bloqué dans Hors Flux.", "/");
-                return;
-            }
-            const key = "horsflux-last-short";
-            const marker = match[1];
-            // A site may rewrite /watch back to /shorts. Never loop.
-            try {
-                const previous = JSON.parse(sessionStorage.getItem(key) || "null");
-                if (previous?.id === marker && Date.now() - previous.time < 5000) {
-                    guardViewer("Ce clip revient au flux Shorts.", "/");
-                    return;
-                }
-                sessionStorage.setItem(key, JSON.stringify({ id: marker, time: Date.now() }));
-            } catch {
-                guardViewer("Le lecteur Shorts reste bloqué.", "/");
-                return;
-            }
-            location.replace("/watch?v=" + encodeURIComponent(marker));
+            guardViewer("Les Shorts sont désactivés dans Hors Flux.", "/");
         } else {
             document.getElementById("horsflux-blocked")?.remove();
         }
@@ -173,6 +151,7 @@
         };
     }
     addEventListener("popstate", schedule);
+    addEventListener("horsflux:route", schedule);
     document.addEventListener("DOMContentLoaded", schedule, { once: true });
     // Cheap URL comparison also covers navigation implemented outside history.
     let timer = null;
@@ -191,6 +170,26 @@
         timer = null;
     });
     addEventListener("pageshow", watchRoutes);
+    if (platform === "youtube") {
+        document.addEventListener("click", event => {
+            const anchor = event.target instanceof Element ? event.target.closest("a[href]") : null;
+            if (!anchor) return;
+            let url;
+            try { url = new URL(anchor.getAttribute("href"), location.href); } catch { return; }
+            if (url.protocol !== "https:" || !hosts.includes(url.hostname) || !/^\/shorts(\/|$)/.test(url.pathname)) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            guardViewer("Les Shorts sont désactivés dans Hors Flux.", location.href);
+        }, true);
+    }
+    document.addEventListener("DOMContentLoaded", () => {
+        if (!document.querySelector('meta[name="viewport"]')) {
+            const viewport = document.createElement("meta");
+            viewport.name = "viewport";
+            viewport.content = "width=device-width, initial-scale=1.0";
+            document.head?.append(viewport);
+        }
+    }, { once: true });
     watchRoutes();
     apply();
 })();
