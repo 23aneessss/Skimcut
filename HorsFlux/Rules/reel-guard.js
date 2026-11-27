@@ -12,6 +12,7 @@
     let firstVideo = null;
     let firstMediaSource = "";
     let ready = false;
+    let modal = null;
     let entered = false;
     let previousURL = location.href;
     let framePending = false;
@@ -28,7 +29,35 @@
             return url.pathname.match(/^\/(?:reel|reels|tv)\/([A-Za-z0-9_-]{1,128})\/?$/)?.[1] || null;
         } catch { return null; }
     }
-    function viewerRoute() { return /^\/(?:reel|reels|tv)(\/|$)/.test(location.pathname); }
+    function postID(value) {
+        try {
+            const url = new URL(value, location.href);
+            if (url.protocol !== "https:" || !hosts.includes(url.hostname) || url.username || url.password || (url.port && url.port !== "443")) return null;
+            return url.pathname.match(/^\/p\/([A-Za-z0-9_-]{1,128})\/?$/)?.[1] || null;
+        } catch { return null; }
+    }
+    function contentID(value) { return reelID(value) || postID(value); }
+    function viewerRoute() {
+        return /^\/(?:reel|reels|tv)(\/|$)/.test(location.pathname) ||
+            (!!(selected || pending || entered) && !!postID(location.href));
+    }
+    function entryID(target, anchor) {
+        if (anchor) {
+            const reel = reelID(anchor.getAttribute("href"));
+            if (reel) return reel;
+            const post = postID(anchor.getAttribute("href"));
+            if (post && anchor.querySelector('[aria-label="Reel"], [aria-label="Reels"], [data-media-type="reel"]')) return post;
+        }
+        const card = target?.closest('article, [role="button"]');
+        if (!card || !target?.closest('video, [role="button"]')) return null;
+        const ids = new Set([...card.querySelectorAll('a[href]')].map(a => reelID(a.getAttribute("href"))).filter(Boolean));
+        if (ids.size === 1) return [...ids][0];
+        if (card.querySelector("video")) {
+            const posts = new Set([...card.querySelectorAll("a[href]")].map(a => postID(a.getAttribute("href"))).filter(Boolean));
+            if (posts.size === 1) return [...posts][0];
+        }
+        return null;
+    }
     function authentication() { return /^\/(accounts|challenge|two_factor|oauth)(\/|$)/.test(location.pathname); }
     function active() { return !authentication() && (viewerRoute() || entered); }
     function state(value) {
@@ -49,6 +78,7 @@
         entered = false;
         firstVideo = null;
         firstMediaSource = "";
+        modal = null;
         touch = null;
         wheelDistance = 0;
         document.getElementById("horsflux-single-reel-block")?.remove();
@@ -114,7 +144,7 @@
         let card = video.parentElement;
         for (let depth = 0; card && depth < 7; depth++, card = card.parentElement) {
             if (card.querySelectorAll("video").length > 1) break;
-            const ids = new Set([...card.querySelectorAll("a[href]")].map(a => reelID(a.getAttribute("href"))).filter(Boolean));
+            const ids = new Set([...card.querySelectorAll("a[href]")].map(a => contentID(a.getAttribute("href"))).filter(Boolean));
             if (ids.size === 1) return [...ids][0];
             if (card.matches("article")) break;
         }
@@ -123,9 +153,12 @@
     function inspectVideo(video, playing = false) {
         if (!active()) return;
         if (blocked) { video.pause(); return; }
+        const allowed = selected || pending?.id;
+        if (!allowed || (!ready && !pending)) { video.pause(); return; }
+        if (modal?.isConnected && !modal.contains(video)) { video.pause(); return; }
         if (!visible(video)) { if (playing) video.pause(); return; }
         const id = videoIdentity(video);
-        if (id && id !== selected) { video.pause(); block(); return; }
+        if (id && id !== allowed) { video.pause(); block(); return; }
         const source = video.currentSrc || video.getAttribute("src") || "";
         if (!firstVideo) { firstVideo = video; firstMediaSource = source; return; }
         if (firstVideo !== video) {
@@ -151,19 +184,28 @@
         }
         if (viewerRoute()) {
             if (!ready) { pauseAll(); state("pending"); return; }
-            const id = reelID(location.href);
+            const id = contentID(location.href);
             if (pending && pending.id === id && !selected) {
-                pauseAll();
                 state("pending");
+                [...document.querySelectorAll("video")].slice(0, 12).forEach(video => inspectVideo(video));
                 return;
             }
             if (!id || !selected || id !== selected) { block(); return; }
             if (!entered) { entered = true; native("enter"); }
             if (!blocked) state("active");
         }
+        if (selected) {
+            const media = [...document.querySelectorAll('[role="dialog"] video')].find(video => visible(video));
+            if (media && !modal && videoIdentity(media) === selected) {
+                modal = media.closest('[role="dialog"]'); entered = true; native("enter"); state("active");
+            } else if (modal && !modal.isConnected && !media) {
+                native("leave"); clear(); return;
+            }
+        }
         if (active()) {
             if (blocked) { pauseAll(); return; }
-            [...document.querySelectorAll("video")].slice(0, 12).forEach(video => inspectVideo(video));
+            const region = modal?.isConnected ? modal : document;
+            [...region.querySelectorAll("video")].slice(0, 12).forEach(video => inspectVideo(video));
         }
     }
     function schedule() {
@@ -191,10 +233,11 @@
     function stop(event) { event.preventDefault(); event.stopImmediatePropagation(); }
 
     document.addEventListener("click", event => {
+        if (authentication()) return;
         const target = targetElement(event.target);
         if (target?.closest("#horsflux-single-reel-block")) return;
         const anchor = target?.closest("a[href]");
-        const id = anchor ? reelID(anchor.getAttribute("href")) : null;
+        const id = entryID(target, anchor);
         if (id) {
             if (active() || selected) {
                 if (id !== selected || blocked) { stop(event); block(); }
@@ -211,22 +254,22 @@
             setTimeout(() => {
                 if (pending === intent) { pending = null; block(); }
             }, 1500);
-        } else if (active() && !nestedScroll(target)) {
+        } else if (active() && !nestedScroll(target) && !target?.closest('[aria-orientation="horizontal"]')) {
             const button = target?.closest('button, [role="button"]');
             const label = button?.getAttribute("aria-label") || "";
-            if (/^(?:next|previous|suivant|précédent)(?:\s+(?:reel|video|vidéo))?$/i.test(label)) {
+            if (/^(?:(?:next|previous|suivant|précédent)(?:\s+(?:reel|video|vidéo))?|(?:reel|vidéo)\s+(?:suivant|précédent))$/i.test(label)) {
                 stop(event); block();
             }
         }
     }, true);
 
     document.addEventListener("touchstart", event => {
-        if (!active() || blocked || event.touches.length !== 1) { touch = null; return; }
+        if (!active() || blocked || event.touches?.length !== 1) { touch = null; return; }
         const p = event.touches[0];
         touch = { x: p.clientX, y: p.clientY, exempt: nestedScroll(event.target) };
     }, { capture: true, passive: true });
     document.addEventListener("touchmove", event => {
-        if (!active() || !touch || touch.exempt || event.touches.length !== 1) return;
+        if (!active() || !touch || touch.exempt || event.touches?.length !== 1) return;
         const p = event.touches[0];
         const dx = Math.abs(p.clientX - touch.x), dy = Math.abs(p.clientY - touch.y);
         if (dy > 12 && dy > dx * 1.3) {
@@ -247,6 +290,7 @@
         if (wheelDistance >= 80) block();
     }, { capture: true, passive: false });
     document.addEventListener("keydown", event => {
+        if (event.key === " " && targetElement(event.target)?.closest('video, button, [role="button"]')) return;
         if (active() && !blocked && !nestedScroll(event.target) &&
             ["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(event.key)) {
             stop(event); block();

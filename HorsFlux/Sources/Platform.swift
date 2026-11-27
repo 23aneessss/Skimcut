@@ -84,6 +84,10 @@ struct NavigationPolicy {
         let components = url.path.split(separator: "/").map(String.init)
         switch platform {
         case .instagram:
+            if components.first == "p", let selectedReelID {
+                if InstagramReel.postID(in: url) == selectedReelID { return .allow }
+                return .block("Un seul Reel choisi à la fois. Retour à la page précédente.")
+            }
             if let first = components.first, ["reel", "reels", "tv"].contains(first) {
                 if let id = InstagramReel.id(in: url), id == selectedReelID { return .allow }
                 return .block("Un seul Reel choisi à la fois. Retour à la page précédente.")
@@ -124,6 +128,17 @@ enum InstagramReel {
 
     static func isViewer(_ url: URL) -> Bool {
         ["reel", "reels", "tv"].contains(url.path.split(separator: "/").first.map(String.init) ?? "")
+    }
+
+    // A /p/ URL is not inherently a Reel. It is guarded only after an explicit
+    // selection of a thumbnail/card with Reel semantics in the isolated script.
+    static func postID(in url: URL) -> String? {
+        guard url.scheme == "https", let host = url.host?.lowercased(), Platform.instagram.owns(host),
+              url.user == nil, url.password == nil, url.port == nil || url.port == 443 else { return nil }
+        let parts = url.path.split(separator: "/").map(String.init)
+        guard parts.count == 2, parts[0] == "p",
+              parts[1].range(of: "^[A-Za-z0-9_-]{1,128}$", options: .regularExpression) != nil else { return nil }
+        return parts[1]
     }
 }
 

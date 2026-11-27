@@ -3,7 +3,15 @@ import SwiftUI
 @main
 struct HorsFluxApp: App {
     var body: some Scene {
-        WindowGroup { HomeView() }
+        WindowGroup {
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("--hf-reel-fixture") {
+                NavigationStack { BrowserScreen(platform: .instagram) }
+            } else { HomeView() }
+            #else
+            HomeView()
+            #endif
+        }
     }
 }
 
@@ -33,7 +41,7 @@ struct HomeView: View {
                         }
                     }
                 }
-                Section("V1 · Navigation filtrée") {
+                Section("Navigation choisie") {
                     Text("Retrouve l’accueil Instagram, tes messages et les vidéos YouTube habituelles. Les boutons Reels et Shorts sont masqués.")
                     Text("Un Reel choisi à la fois : au passage au suivant, retour à ta page précédente. Les Stories restent normales. Les Shorts YouTube sont entièrement bloqués.")
                     Text("Connecte-toi sur les pages officielles. Le nom Hors Flux est provisoire.")
@@ -98,20 +106,7 @@ struct BrowserScreen: View {
             ZStack {
                 BrowserView(controller: controller)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                if controller.reelBlocked {
-                    VStack(spacing: 16) {
-                        Image(systemName: "hand.raised").font(.largeTitle).accessibilityHidden(true)
-                        Text("Un seul Reel à la fois").font(.title2.weight(.semibold))
-                            .accessibilityAddTraits(.isHeader)
-                        Text("Retour à la page où tu avais choisi ce Reel…")
-                            .multilineTextAlignment(.center)
-                        Button("Revenir maintenant") { controller.returnToReelOrigin() }
-                            .buttonStyle(.borderedProminent).controlSize(.large)
-                    }
-                    .padding(24)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color(uiColor: .systemBackground))
-                }
+                if controller.reelBlocked { reelBlocker }
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -137,6 +132,27 @@ struct BrowserScreen: View {
         .navigationBarBackButtonHidden(true)
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardVisible = true }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardVisible = false }
+    }
+
+    private var reelBlocker: some View {
+        GeometryReader { geometry in
+            ScrollView {
+                VStack(spacing: 16) {
+                    Image(systemName: "hand.raised").font(.largeTitle).accessibilityHidden(true)
+                    Text("Un seul Reel à la fois").font(.title2.weight(.semibold))
+                        .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                    Text("Retour à la page où tu avais choisi ce Reel…")
+                        .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                    Button("Revenir maintenant") { controller.returnToReelOrigin() }
+                        .buttonStyle(.borderedProminent).controlSize(.large)
+                }
+                .frame(maxWidth: .infinity, minHeight: max(0, geometry.size.height - 48))
+                .padding(24)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color(uiColor: .systemBackground))
+        }
     }
 
     private func browserButton(_ title: String, icon: String, action: @escaping () -> Void) -> some View {

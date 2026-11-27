@@ -1,52 +1,52 @@
 # Hors Flux
 
-V1 iPhone indépendante pour Instagram et YouTube. L’accès aux conversations Snapchat est actuellement indisponible dans notre navigateur iPhone. SwiftUI, WebKit, filtres locaux JavaScript et CSS. Minimum iOS 17. Le nom reste provisoire.
+Prototype personnel iPhone indépendant, SwiftUI et WebKit, minimum iOS 17. Version actuelle : **0.2.0, build 2**. Le nom et la planche visuelle restent des propositions.
 
-**État du 26 novembre : problème Snapchat reproduit.** En mode mobile, le site charge `mobile-landing.html`. Le mode bureau standard de WebKit atteint une page Snapchat « Browser not supported » indiquant que le service est réservé aux ordinateurs, pas aux téléphones ou tablettes. Le lanceur ouvre maintenant une explication native au lieu de présenter les conversations comme accessibles. Cette modification a compilé et a été vérifiée dans le simulateur ; elle n’a pas été installée sur l’iPhone physique. Aucun compte n’a été utilisé et aucune identité de navigateur n’a été falsifiée. La connexion Snapchat reste non résolue.
+## Comportement actuel
 
-**État du 25 novembre : compilation et installation effectuées sur demande explicite.** La version incluant Snapchat a été recompilée, installée sur l’iPhone 12 Pro Max et relancée avec succès. Aucun test automatisé ni essai de compte Snapchat n’a été exécuté ; son comportement reste expérimental et non vérifié.
+- **Instagram** conserve son accueil, ses messages et ses Stories normales. Un Reel identifié et choisi explicitement depuis un lien ou une carte peut être ouvert seul. Le garde détecte le passage à un autre identifiant, les gestes verticaux du lecteur, ses commandes suivant/précédent et certains changements de média sans changement d’URL. Il interrompt le lecteur, affiche « Un seul Reel à la fois » et revient automatiquement à la page d’origine après 1,2 seconde, avec un bouton de retour immédiat. Les commentaires et carrousels horizontaux gardent leur défilement.
+- **YouTube** conserve l’accueil et les vidéos habituelles. Les entrées et rayons Shorts ciblés sont masqués ; toutes les routes `/shorts`, y compris les liens vers un clip partagé, sont bloquées. L’ancienne conversion vers `/watch` a été supprimée.
+- **Navigateur compact** : la barre supérieure portant le nom du réseau a été retirée. Une seule rangée de quatre commandes natives reste en bas, avec des cibles de 44 points. Elle se masque pendant la saisie ; la page conserve la gestion normale du clavier et des zones sûres iOS.
+- **Vocaux Instagram** : déclaration de l’usage du microphone et gestion des demandes WebKit ajoutées. Seul le microphone demandé par la page Instagram principale sur une route de messages peut afficher une demande d’autorisation. Aucun accord automatique. Si iOS a refusé l’accès, un message propose les réglages. L’enregistrement et l’envoi réels restent à vérifier avec un compte.
+- **Snapchat** est conservé dans le code mais retiré du lanceur pour ce travail centré sur Instagram et YouTube. Notre essai de sa connexion a échoué ; son mécanisme dans SocialLite sur iOS reste non vérifié. Il ne faut pas en déduire une impossibilité générale sur iPhone.
 
-## Ouvrir
+Les sessions restent dans le store WebKit persistant. Les anciennes options « masquer le fil Instagram » et « masquer l’accueil YouTube » ne sont pas lues par l’interface actuelle. Aucun backend, abonnement, suivi ou stockage de messages n’a été ajouté.
 
-1. Ouvrir `HorsFlux.xcodeproj` dans Xcode.
-2. Choisir le schéma `HorsFlux` et un simulateur iPhone.
-3. Lancer avec Product → Run. Tester avec Product → Test.
+## Ouvrir et lancer
 
-Pour ton iPhone, connecter le téléphone et accepter la confiance sur celui-ci si nécessaire. Dans Signing & Capabilities, sélectionner ta Personal Team et remplacer `personal.horsflux.app` par un identifiant unique. Sélectionner l’iPhone comme destination puis lancer. La connexion Apple et les confirmations de Developer Mode se font par toi. Une Personal Team gratuite nécessite le renouvellement de l’installation après expiration du profil.
+1. Ouvrir `HorsFlux.xcodeproj` avec Xcode et sélectionner le schéma `HorsFlux`.
+2. Choisir un simulateur iPhone disponible, puis Product → Run ou `⌘R`.
+3. Product → Test ou `⌘U` lance les régressions locales.
 
-Le projet Xcode généré est fourni. Ne le régénérer avec XcodeGen que si `project.yml` change.
+Le projet généré est fourni. Régénérer avec XcodeGen seulement après modification de `project.yml` ; ce fichier contient la déclaration de confidentialité du microphone et les numéros de version.
 
 ```sh
 xcodebuild test -project HorsFlux.xcodeproj -scheme HorsFlux \
   -destination 'platform=iOS Simulator,name=Hors Flux Test' \
+  -derivedDataPath /tmp/horsflux-single-reel-build \
   CODE_SIGNING_ALLOWED=NO
 ```
 
-Le nom du simulateur ci-dessus correspond à celui créé pour les tests dans cet environnement. Choisir un simulateur installé dans Xcode sur un autre Mac.
+Le nom du simulateur est propre à ce Mac ; sélectionner une destination disponible ailleurs.
 
-## Fonctionnement
+## Validation et limites
 
-- Instagram commence sur son **accueil normal**. Les messages, la recherche et les publications habituelles restent accessibles ; les boutons d’entrée Reels sont masqués et le lecteur Reels reste bloqué, y compris pour les liens reçus.
-- YouTube conserve son **accueil et ses vidéos habituelles**. Les boutons et rayons Shorts sont masqués ; un lien Shorts précis tente de s’ouvrir dans le lecteur classique.
-- Snapchat affiche **« Connexion indisponible sur iPhone »**, avec une explication et une action de partage du lien officiel pour un ordinateur. Les règles expérimentales de conversations uniquement restent dans le code pour une éventuelle solution compatible, mais le lanceur n’ouvre plus ce navigateur bloqué.
-- La V1 ne propose plus les options « Masquer le fil Instagram » et « Masquer l’accueil YouTube ». Les anciennes valeurs enregistrées sont ignorées, même après mise à jour d’une installation existante. Le store WebKit n’est pas effacé.
-- Les pages sont les sites officiels, avec leur propre connexion. Les sessions sont gérées par WebKit.
-- Les liens externes demandent une action explicite pour ouvrir Safari. Le filtrage s’applique dans le navigateur de l’application.
+Le 27 novembre 2026, **25 tests ont réussi**, sans échec ni test ignoré, sur iPhone 16 Pro simulé sous iOS 26.5. Ils couvrent les URL, la session d’un clip, l’isolation des scripts, les gestes, les commentaires, les Stories, les publications vidéo `/p/`, les Shorts et le périmètre de permission du microphone. [Rapport JSON](../validation/2026-11-27-single-reel-tests.json).
 
-## Vérification et limites
+Un parcours local interactif sans compte a également vérifié le clic réel, l’autorisation du premier clip, le blocage du suivant et le retour automatique par le contrôleur natif. La disposition en portrait/paysage et le masquage/réaffichage des commandes pendant la saisie ont été contrôlés. Cette fixture ne contient pas de média réel et ne prouve pas le fonctionnement de toutes les variantes Instagram authentifiées.
 
-Le 23 novembre 2026, la V1 **avant l’ajout Snapchat** a compilé pour le simulateur et l’iPhone ; les **14 tests ont réussi** sur un simulateur iPhone 16 Pro sous iOS 26.5. Ils vérifient nos règles sur des fixtures WebKit et la politique de navigation, notamment les accueils conservés par défaut et les boutons Reels hors d’une balise `nav`. Ces résultats ne valident pas les modifications Snapchat du 25 novembre. L’implémentation exacte de SocialLite sur iOS reste non vérifiée.
+Restent à vérifier : ouverture réelle depuis les DMs, le fil, la recherche et les Stories, lecture et commentaires sur le site actuel, exactitude du contexte restauré, clavier logiciel de l’iPhone et enregistrement/envoi d’un vocal. Si le site masque l’identité d’un média ou utilise une entrée non reconnue, le garde peut bloquer le premier clip ou nécessiter une adaptation. Une vidéo courte présentée par YouTube comme une vidéo ordinaire `/watch` ne peut pas être classée comme Short à partir de sa seule durée.
 
-L’accueil YouTube de la V1 a été contrôlé sur le site réel : les vidéos ordinaires sont visibles et le bouton Shorts est absent. Les corrections précédentes des variantes `.pivot-shorts` et `grid-shelf-view-model` sont conservées. Les contrôles antérieurs de recherche, lecture, commentaires, Retour, Recharger et liens sont détaillés dans le journal. Le masquage Instagram élargi utilise les routes exactes des liens, sans dépendre de leur libellé ; sa vérification sur le compte réel de l’utilisateur reste à faire après mise à jour.
+La version 0.2 a été compilée et lancée dans le simulateur, **pas installée sur l’iPhone physique**. Aucune connexion, création de compte ou émission de message n’a été effectuée pendant ces changements. L’implémentation exacte de SocialLite sur iOS reste non vérifiée.
 
-La connexion réelle à Instagram, Google et Snapchat, les messages, la persistance des sessions, le plein écran, Picture in Picture, le défilement des commentaires et les interruptions réseau restent à vérifier. Les contrôles publics ci-dessus portent sur la variante mobile anglaise observée, sans compte connecté. Les recommandations sous une vidéo YouTube et les cartes Reels intégrées au fil Instagram ne sont pas couvertes par cette correction. Certains services peuvent refuser une connexion dans un navigateur intégré. Ce prototype ne comprend pas les shields système, le mode famille, les notifications de réseaux sociaux, les appels et captures Snapchat ni la lecture d’un unique Reel partagé.
+Le [journal de validation](VALIDATION.md) conserve les résultats et l’historique. Les [rapports précédents](../validation/2026-11-23-v1-tests.json) concernent l’ancienne V1.
 
-Snapchat décrit officiellement les conversations sur le web et Spotlight dans sa version web. Ces descriptions concernent son produit et ne prouvent pas la compatibilité de notre navigateur iOS. [Conversations web](https://help.snapchat.com/hc/en-us/articles/7121575005332-How-to-Call-Snap-and-Chat-from-Snapchat-for-Web) · [Spotlight](https://help.snapchat.com/hc/en-us/articles/7012271311892-What-is-Spotlight).
+## Fixture locale de développement
 
-Le [journal de validation](VALIDATION.md) distingue les résultats automatisés, les observations sur site réel et les étapes qui nécessitent ton intervention. Le [rapport V1](../validation/2026-11-23-v1-tests.json) et le [rapport précédent](../validation/2026-11-23-tests.json) sont conservés avec le projet.
+En Debug uniquement, l’argument `--hf-reel-fixture` affiche une page locale hébergée dans un store WebKit non persistant. Elle exerce le même pont isolé et le même contrôleur de retour, sans charger de données Instagram. Relancer l’application sans cet argument pour utiliser les sites officiels. La fixture est exclue des builds Release.
 
-Le 23 novembre, une version signée a également été installée et lancée sur l’iPhone 12 Pro Max sous iOS 26.6.1, après approbation du profil développeur par l’utilisateur. L’installation utilise `personal.horsflux.pbfncnvlal` et son profil actuel expire le 30 novembre 2026 à 14 h 06, heure d’Alger. Les essais de connexion et de messages sur l’iPhone restent à effectuer.
+## Installation personnelle sur iPhone
 
-Le nom est provisoire. La [planche visuelle](../hors-flux-direction-visuelle.md) est un concept distinct de l’interface technique actuelle, fondée sur les composants natifs standard.
+Cette étape n’est effectuée que sur demande. Dans Signing & Capabilities, sélectionner sa Personal Team et un identifiant unique, puis choisir l’iPhone comme destination. La connexion Apple et les confirmations système sont faites par l’utilisateur. Les installations précédentes sur ce Mac utilisaient `personal.horsflux.pbfncnvlal` ; réutiliser cet identifiant pour mettre à jour sans désinstaller et préserver les données WebKit.
 
-[Recherche actualisée](../hors-flux-recherche-et-demarrage.md) · [Plan complet](../sociallite-ios-build-plan.md)
+[Recherche initiale](../hors-flux-recherche-et-demarrage.md) · [Plan complet](../sociallite-ios-build-plan.md) · [Proposition visuelle](../hors-flux-direction-visuelle.md)

@@ -15,6 +15,11 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
     private var lastReplacement: (url: URL, time: Date)?
     private var returnTask: Task<Void, Never>?
     private var backObservation: NSKeyValueObservation?
+    #if DEBUG
+    private var usesLocalReelFixture: Bool {
+        platform == .instagram && ProcessInfo.processInfo.arguments.contains("--hf-reel-fixture")
+    }
+    #endif
     @Published var notice: String?
     @Published var externalURL: URL?
     @Published var canGoBack = false
@@ -24,6 +29,8 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
     static let routeHook = """
         (() => {
             if (window.top !== window || window.__hfRouteHook) return;
+            if (location.protocol !== 'https:' || !['instagram.com','www.instagram.com','youtube.com','www.youtube.com','m.youtube.com','snapchat.com','www.snapchat.com','web.snapchat.com'].includes(location.hostname)) return;
+            if (/^\\/(?:web\\/)?(?:accounts|challenge|two_factor|oauth|signin|ServiceLogin|login|signup|auth)(\\/|$)/.test(location.pathname)) return;
             window.__hfRouteHook = true;
             for (const name of ['pushState', 'replaceState']) {
                 const original = history[name];
@@ -57,7 +64,12 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
         policy = NavigationPolicy(platform: platform, settings: settings)
         lastAllowedURL = platform.home
         let configuration = WKWebViewConfiguration()
+        #if DEBUG
+        configuration.websiteDataStore = platform == .instagram && ProcessInfo.processInfo.arguments.contains("--hf-reel-fixture")
+            ? .nonPersistent() : .default()
+        #else
         configuration.websiteDataStore = .default()
+        #endif
         configuration.allowsInlineMediaPlayback = true
         configuration.allowsPictureInPictureMediaPlayback = true
         let source = try? Self.filterSource(platform: platform, settings: settings)
@@ -90,7 +102,11 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
         if source == nil {
             notice = "Les règles de filtrage sont introuvables. Ferme puis relance l’application."
         } else {
+            #if DEBUG
+            open(usesLocalReelFixture ? URL(string: "https://www.instagram.com/explore/search/")! : platform.home)
+            #else
             open(platform.home)
+            #endif
         }
     }
 
@@ -98,6 +114,17 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
         clearReelSession()
         notice = nil
         externalURL = nil
+        loadPage(url)
+    }
+
+    private func loadPage(_ url: URL) {
+        #if DEBUG
+        if usesLocalReelFixture {
+            // Account-free cross-layer fixture. It cannot load private Instagram data.
+            webView.loadHTMLString(Self.localReelFixtureHTML, baseURL: url)
+            return
+        }
+        #endif
         webView.load(URLRequest(url: url))
     }
 
@@ -134,7 +161,8 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
 
     private func observeRoute() {
         guard let url = webView.url, platform.owns(url.host?.lowercased() ?? ""),
-              !isAuthentication(url), !InstagramReel.isViewer(url) else { return }
+              !isAuthentication(url), !InstagramReel.isViewer(url),
+              !(reelSession.id != nil && InstagramReel.postID(in: url) != nil) else { return }
         lastAllowedURL = url
         if reelSession.entered && !reelSession.blocked { clearReelSession() }
     }
@@ -148,7 +176,7 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
         if let item, webView.backForwardList.backList.contains(where: { $0 === item }) {
             webView.go(to: item)
         } else {
-            webView.load(URLRequest(url: target))
+            loadPage(target)
         }
     }
 
@@ -168,6 +196,7 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
     fileprivate func handleReelMessage(_ message: WKScriptMessage,
                                       reply: @escaping (Any?, String?) -> Void) {
         guard platform == .instagram, message.webView === webView, message.frameInfo.isMainFrame,
+              webView.url?.scheme == "https", platform.owns(webView.url?.host?.lowercased() ?? ""),
               message.frameInfo.securityOrigin.protocol == "https",
               [0, 443].contains(message.frameInfo.securityOrigin.port),
               platform.owns(message.frameInfo.securityOrigin.host.lowercased()),
@@ -185,6 +214,7 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
             guard selectReel(id, userInitiated: true) else { blockReel(); reply(nil, "Selection blocked"); return }
         case "enter": reelSession.enter()
         case "route": observeRoute()
+        case "leave": clearReelSession(); observeRoute()
         case "block": blockReel()
         case "return": returnToReelOrigin()
         default: reply(nil, "Unknown event"); return
@@ -197,25 +227,18 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         if action.targetFrame?.isMainFrame == false { decisionHandler(.allow); return }
         guard let url = action.request.url else { decisionHandler(.cancel); return }
-        if platform == .instagram, let id = InstagramReel.id(in: url), reelSession.id == nil {
-            if action.navigationType == .linkActivated,
-               action.sourceFrame.isMainFrame,
-               action.sourceFrame.securityOrigin.protocol == "https",
-               platform.owns(action.sourceFrame.securityOrigin.host.lowercased()) {
-                observeRoute()
-                _ = selectReel(id, userInitiated: true)
-            } else {
-                // A site can turn a trusted click into location.assign or a popup. Read only
-                // the intent captured by our isolated-world trusted-event listener, never page JS.
-                webView.evaluateJavaScript("window.__hfReelIntent", in: nil, in: .defaultClient) { [weak self] result in
-                    guard let self else { decisionHandler(.cancel); return }
-                    if case .success(let value) = result, value as? String == id {
-                        _ = self.selectReel(id, userInitiated: true)
-                    }
-                    self.applyPolicy(url, decisionHandler: decisionHandler)
+        if platform == .instagram, let id = InstagramReel.id(in: url) ?? InstagramReel.postID(in: url), reelSession.id == nil {
+            // Even linkActivated can come from a scripted click. A selection must originate
+            // from the isolated listener's trusted event, not from navigation type alone.
+            webView.evaluateJavaScript("window.__hfReelIntent", in: nil, in: .defaultClient) { [weak self] result in
+                guard let self else { decisionHandler(.cancel); return }
+                if case .success(let value) = result, value as? String == id {
+                    self.observeRoute()
+                    _ = self.selectReel(id, userInitiated: true)
                 }
-                return
+                self.applyPolicy(url, decisionHandler: decisionHandler)
             }
+            return
         }
         applyPolicy(url, decisionHandler: decisionHandler)
     }
@@ -223,7 +246,7 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
     private func applyPolicy(_ url: URL, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         switch policy.decide(url, selectedReelID: reelSession.blocked ? nil : reelSession.id) {
         case .allow:
-            if platform == .instagram, InstagramReel.id(in: url) == reelSession.id,
+            if platform == .instagram, (InstagramReel.id(in: url) ?? InstagramReel.postID(in: url)) == reelSession.id,
                reelSession.id != nil { reelSession.enter() }
             decisionHandler(.allow)
         case .replace(let target):
@@ -234,10 +257,10 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
                 return
             }
             lastReplacement = (target, Date())
-            webView.load(URLRequest(url: target))
+            loadPage(target)
         case .block(let message):
             decisionHandler(.cancel)
-            if platform == .instagram && InstagramReel.isViewer(url) { blockReel() }
+            if platform == .instagram && (InstagramReel.isViewer(url) || (reelSession.id != nil && InstagramReel.postID(in: url) != nil)) { blockReel() }
             else { notice = message }
         case .external(let url):
             decisionHandler(.cancel)
@@ -254,7 +277,7 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
             // The navigation delegate has already approved this URL. Preserve the Reel session.
             notice = nil
             externalURL = nil
-            webView.load(URLRequest(url: url))
+            loadPage(url)
         }
         return nil
     }
@@ -318,3 +341,34 @@ struct BrowserView: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView { controller.webView }
     func updateUIView(_ uiView: WKWebView, context: Context) {}
 }
+
+#if DEBUG
+extension BrowserController {
+    // Only loaded with --hf-reel-fixture, never shown in the normal application.
+    static let localReelFixtureHTML = """
+    <!doctype html><html lang="fr"><head><meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <style>
+    :root {color-scheme:light dark;font:17px system-ui;background:Canvas;color:CanvasText}
+    body {margin:0;padding:20px;box-sizing:border-box} a,button {font:inherit;min-height:44px;padding:12px;display:inline-block}
+    article {border:1px solid GrayText;padding:16px;position:relative} video {display:block;width:100%;height:240px}
+    #comments {height:100px;overflow-y:auto;border:1px solid GrayText;margin-top:16px;padding:12px}
+    input {font:inherit;box-sizing:border-box;max-width:100%;padding:12px;margin:12px 0}
+    </style></head><body><main id="content"></main><script>
+    function draw() {
+        const root = document.getElementById('content');
+        if (location.pathname.startsWith('/reel/')) {
+            root.innerHTML = '<h1>Reel choisi</h1><p>Fixture locale, sans compte et sans média envoyé.</p><article><video controls></video><a href="/reel/first/">Publication choisie</a><button id="next" aria-label="Reel suivant">Reel suivant</button></article><div id="comments"><div style="height:600px">Commentaires : leur défilement reste autorisé.</div></div><input placeholder="Écrire un commentaire"><p>Un geste vertical sur le lecteur doit interrompre cette vue.</p>';
+            document.getElementById('next').onclick = () => history.pushState({}, '', '/reel/second/');
+        } else {
+            root.innerHTML = '<h1>Page d’origine</h1><p>Fixture locale : recherche, message ou Story. Aucun compte n’est connecté.</p><a id="chosen" href="/reel/first/">Ouvrir le Reel choisi</a><input placeholder="Saisir du texte pour tester le clavier">';
+            document.getElementById('chosen').onclick = event => {
+                event.preventDefault(); history.pushState({}, '', '/reel/first/'); draw();
+                document.querySelector('video')?.dispatchEvent(new Event('play'));
+            };
+        }
+    }
+    addEventListener('popstate', draw); draw();
+    </script></body></html>
+    """
+}
+#endif

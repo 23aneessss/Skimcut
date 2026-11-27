@@ -86,7 +86,7 @@
         const screen = document.createElement("section");
         screen.id = "horsflux-blocked";
         screen.setAttribute("role", "alert");
-        screen.style.cssText = "position:fixed;inset:0;z-index:2147483647;background:#f4f1e8;color:#1c3b32;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:28px;font:18px system-ui;text-align:center";
+        screen.style.cssText = "position:fixed;inset:0;z-index:2147483647;box-sizing:border-box;overflow:auto;color-scheme:light dark;background:Canvas;color:CanvasText;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:28px;font:18px system-ui;text-align:center";
         const title = document.createElement("p");
         title.textContent = message;
         const link = document.createElement("a");

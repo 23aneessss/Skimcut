@@ -19,8 +19,11 @@ final class NavigationPolicyTests: XCTestCase {
         let policy = NavigationPolicy(platform: .instagram, settings: FilterSettings())
         let chosen = URL(string: "https://www.instagram.com/reel/first_clip/?share=1")!
         XCTAssertEqual(InstagramReel.id(in: chosen), "first_clip")
+        let videoPost = URL(string: "https://www.instagram.com/p/first_clip/")!
+        XCTAssertEqual(policy.decide(videoPost, selectedReelID: "first_clip"), .allow)
+        XCTAssertEqual(policy.decide(URL(string: "https://www.instagram.com/p/ordinary_photo/")!), .allow)
         XCTAssertEqual(policy.decide(chosen, selectedReelID: "first_clip"), .allow)
-        for path in ["/reel/next_clip/", "/reels/", "/reel/first_clip/extra/"] {
+        for path in ["/reel/next_clip/", "/reels/", "/reel/first_clip/extra/", "/p/next_clip/"] {
             guard case .block = policy.decide(URL(string: "https://www.instagram.com" + path)!, selectedReelID: "first_clip") else {
                 return XCTFail("A selection must not authorize another clip or the discovery feed.")
             }

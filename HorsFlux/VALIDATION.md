@@ -1,5 +1,30 @@
 # Validation du 23 novembre 2026
 
+## Version 0.2 du 27 novembre — vérification actuelle
+
+**25 tests réussis, 0 échec, 0 ignoré** sur le simulateur iPhone 16 Pro sous iOS 26.5 : six tests de navigation/session et dix-neuf tests WebKit, dont le périmètre du microphone. [Rapport courant](../validation/2026-11-27-single-reel-tests.json). La compilation du build final pour simulateur a également réussi après les ajustements de présentation.
+
+| Capacité | Vérification effectuée | Limite |
+| --- | --- | --- |
+| Premier Reel choisi | Session native et identifiant exact couverts ; clic réel sur une fixture locale accepté par le pont isolé | Les liens/cartes du site Instagram connecté restent à vérifier |
+| Passage au suivant | Changement de route/identifiant, média différent sans changement d’URL, gestes tactiles synthétiques, molette et commandes vérifiés dans WebKit | Un geste réel dans les variantes Instagram sur iPhone n’a pas été testé |
+| Origine/restauration | Écran natif puis retour automatique observés après un clic réel sur « suivant » dans la fixture locale ; contexte choisi dans Swift | La fixture ne fournit pas la pile réelle d’un compte ; position exacte/DM/Story à contrôler sur le site |
+| Commentaires/carrousels/Stories | Le garde laisse les scrollers imbriqués, gestes horizontaux et champs de saisie ; Stories non limitées | Sélecteurs et variantes authentifiées non exhaustifs |
+| Publications `/p/` | Un identifiant autorisé bénéficie du garde ; une photo ordinaire sans session reste autorisée | Les badges/cartes d’entrée doivent être identifiables sur la variante réelle |
+| YouTube Shorts | Toutes les familles `/shorts` testées sont bloquées ; aucune conversion vers `/watch` ; rayons/entrées masqués | Un lien ordinaire `/watch` n’identifie pas nécessairement un Short |
+| Interface compacte | Pas de barre supérieure avec le nom du réseau ; une rangée de commandes ; portrait/paysage et masquage/réaffichage pendant saisie observés | Le contrôle a utilisé le clavier/accessoire du simulateur, pas le clavier physique de l’iPhone |
+| Vocaux Instagram | Clé de confidentialité présente dans l’app ; origine HTTPS exacte, page de DM et frame principale contrôlées ; demandes hors périmètre refusées ; consentement WebKit/iOS conservé | Aucun audio enregistré ni envoyé. Ne pas annoncer les vocaux comme validés de bout en bout |
+
+Les contrôles DOM tournent dans un monde WebKit isolé. Le site ne voit ni le getter d’intention ni le handler de ce monde ; le petit hook page-world ne transporte aucune donnée, il demande seulement une nouvelle vérification de route. Le pont ne reçoit que des types d’événement et l’identifiant du clip. L’origine de retour est déterminée et conservée par Swift, jamais fournie comme cible par la page. Les sessions/cookies restent dans leur store normal et ne sont pas exportés.
+
+Une fixture Debug cachée, lancée par `--hf-reel-fixture`, utilise un store non persistant et des identifiants fictifs. Elle ne charge ni compte ni média réel ; les images de son lecteur ne doivent pas être présentées comme un test de lecture Instagram. La version normale doit être relancée sans cet argument. La fixture ne compile pas en Release.
+
+Le premier essai de toucher synthétique en page-world ne transmettait pas ses propriétés ajoutées au monde isolé ; le test tactile a été corrigé pour utiliser le monde du garde et des TouchEvents natifs lorsqu’ils sont disponibles. La suite finale complète a ensuite réussi. Les tableaux suivants sont l’historique, y compris les anciennes règles de blocage total et de conversion des Shorts qui ont été remplacées.
+
+Après la vérification locale, l’app a été relancée sans argument de fixture. La page publique Instagram non connectée a chargé correctement dans l’interface compacte, sans barre native de titre au-dessus et avec les commandes en bas. Le simulateur reste sur cette version normale. Aucun identifiant n’a été saisi.
+
+Résultats détaillés finaux : `/tmp/horsflux-v02-checked.xcresult` et `/tmp/horsflux-v02-checked.log`. Build final : `/tmp/horsflux-single-reel-build/Build/Products/Debug-iphonesimulator/HorsFlux.app`, version 0.2.0/build 2, avec déclaration du microphone confirmée dans l’Info.plist produit. La suite couvre aussi l’absence de hook page-world sur les pages de connexion et la conservation de la touche Espace sur les commandes de lecture. Le parcours interactif local a été revérifié avec ce dernier build après les contrôles d’origine du pont. Aucun iPhone physique n’a été recherché, connecté ou mis à jour pour cette version, aucun compte créé et aucun message envoyé.
+
 ## Diagnostic Snapchat du 26 novembre — connexion non résolue
 
 Le signalement utilisateur a été reproduit dans le simulateur iPhone 16 Pro sous iOS 26.5, sans compte :
