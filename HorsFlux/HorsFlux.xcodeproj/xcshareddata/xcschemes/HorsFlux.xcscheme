@@ -50,6 +50,17 @@
                ReferencedContainer = "container:HorsFlux.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "FBEFAB79DE2872DC03BCE80C"
+               BuildableName = "HorsFluxUITests.xctest"
+               BlueprintName = "HorsFluxUITests"
+               ReferencedContainer = "container:HorsFlux.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
       <CommandLineArguments>
       </CommandLineArguments>

@@ -1,5 +1,22 @@
 # Validation du 23 novembre 2026
 
+## Diagnostic du 29 novembre — lecteur Instagram sans changement d’URL
+
+Un essai sur le compte déjà ouvert dans le simulateur a confirmé le défaut signalé : un lecteur de Reels « Suggested » reste sur la route de conversation, avec plusieurs vidéos dans une piste `scroll-snap-type: y mandatory`, sans ancêtre `role=dialog`. Le bouclier restait « En attente ». Les tests précédents ne reproduisaient pas cette entrée sans permalien ; ils ne prouvaient donc pas le bon fonctionnement sur ce lecteur réel.
+
+La version 0.2.2/build 4 reconnaît cette structure après une interaction de confiance, même sans identifiant de Reel. Elle conserve un jeton de session opaque uniquement en mémoire, lie la session au premier média visible et surveille le défilement de sa piste, les changements de média et le geste natif. Un lecteur apparu sans sélection reconnue est fermé par précaution. Les Stories et les commentaires restent exemptés. L’écran de blocage suspend aussi la lecture avec l’API WebKit native, puis rétablit la lecture après le retour.
+
+Un second défaut a été observé pendant l’essai d’une vidéo publique : Instagram utilise aussi `/<profil>/reel/<clip>/`. L’ancien parseur ne reconnaissait pas cette route et restait inactif. La classification Swift, les liens et la surveillance JavaScript acceptent désormais cette forme, avec les mêmes restrictions d’hôte et de session. Des régressions de navigation et WebKit couvrent ce format.
+
+Les fixtures supplémentaires reproduisent une entrée par bouton, sans permalien, sans rôle de dialogue et sans changement d’URL. Elles utilisent toujours un store non persistant. Les observations réelles consignées ici portent uniquement sur la structure du lecteur et l’état du garde : aucune conversation, aucun cookie ni identifiant personnel n’a été exporté. Aucun message envoyé. La validation finale du correctif sur le site connecté est en cours ; ne pas annoncer les trois parcours réels ni l’iPhone comme vérifiés. L’implémentation exacte de SocialLite iOS reste non vérifiée.
+
+
+## Installation de la version 0.2 sur iPhone le 29 novembre
+
+À la demande explicite de l’utilisateur, la version 0.2.0/build 2 a été compilée et signée avec succès, puis installée et lancée sur l’iPhone 12 Pro Max. L’identifiant existant `personal.horsflux.pbfncnvlal` a été conservé pour une mise à jour sans désinstallation. Le lancement puis la présence du processus `HorsFlux` ont été confirmés. La déclaration `NSMicrophoneUsageDescription` est présente dans l’Info.plist signé. Le profil fourni par Xcode expire le 30 novembre 2026 à 14 h 06, heure d’Alger.
+
+Aucun test fonctionnel de compte ou envoi de message n’a été réalisé pendant cette installation. Les résultats de 25 tests ci-dessous restent ceux du 27 novembre ; ils n’ont pas été relancés pour ce simple rebuild. Produit signé : `/tmp/horsflux-v02-device-build/Build/Products/Debug-iphoneos/HorsFlux.app`. Journaux : `/tmp/horsflux-v02-device-build.log`, `/tmp/horsflux-v02-device-install.log`, `/tmp/horsflux-v02-device-launch.log`.
+
 ## Version 0.2 du 27 novembre — vérification actuelle
 
 **25 tests réussis, 0 échec, 0 ignoré** sur le simulateur iPhone 16 Pro sous iOS 26.5 : six tests de navigation/session et dix-neuf tests WebKit, dont le périmètre du microphone. [Rapport courant](../validation/2026-11-27-single-reel-tests.json). La compilation du build final pour simulateur a également réussi après les ajustements de présentation.
@@ -23,7 +40,7 @@ Le premier essai de toucher synthétique en page-world ne transmettait pas ses p
 
 Après la vérification locale, l’app a été relancée sans argument de fixture. La page publique Instagram non connectée a chargé correctement dans l’interface compacte, sans barre native de titre au-dessus et avec les commandes en bas. Le simulateur reste sur cette version normale. Aucun identifiant n’a été saisi.
 
-Résultats détaillés finaux : `/tmp/horsflux-v02-checked.xcresult` et `/tmp/horsflux-v02-checked.log`. Build final : `/tmp/horsflux-single-reel-build/Build/Products/Debug-iphonesimulator/HorsFlux.app`, version 0.2.0/build 2, avec déclaration du microphone confirmée dans l’Info.plist produit. La suite couvre aussi l’absence de hook page-world sur les pages de connexion et la conservation de la touche Espace sur les commandes de lecture. Le parcours interactif local a été revérifié avec ce dernier build après les contrôles d’origine du pont. Aucun iPhone physique n’a été recherché, connecté ou mis à jour pour cette version, aucun compte créé et aucun message envoyé.
+Résultats détaillés finaux : `/tmp/horsflux-v02-checked.xcresult` et `/tmp/horsflux-v02-checked.log`. Build simulateur : `/tmp/horsflux-single-reel-build/Build/Products/Debug-iphonesimulator/HorsFlux.app`, version 0.2.0/build 2, avec déclaration du microphone confirmée dans l’Info.plist produit. La suite couvre aussi l’absence de hook page-world sur les pages de connexion et la conservation de la touche Espace sur les commandes de lecture. Le parcours interactif local a été revérifié avec ce dernier build après les contrôles d’origine du pont. Aucun iPhone physique n’avait été utilisé pendant cette vérification du 27 novembre ; l’installation demandée le 29 novembre est consignée ci-dessus. Aucun compte créé et aucun message envoyé.
 
 ## Diagnostic Snapchat du 26 novembre — connexion non résolue
 

@@ -8,13 +8,23 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
     let platform: Platform
     private let policy: NavigationPolicy
     private let bridge = ReelMessageBridge()
+    private let panGuard = ReelPanGuard()
     private var reelSession = SingleReelSession()
+    private var opaqueReel = false
     private var originURL: URL?
     private var originItem: WKBackForwardListItem?
     private var lastAllowedURL: URL?
     private var lastReplacement: (url: URL, time: Date)?
     private var returnTask: Task<Void, Never>?
     private var backObservation: NSKeyValueObservation?
+    private var urlObservation: NSKeyValueObservation?
+    private var pendingOrigin: (url: URL, item: WKBackForwardListItem?, time: Date, candidate: String?)?
+    private var panGeneration = 0
+    private var panExempt: Bool?
+    private var panExceeded = false
+    private var nativePanCount = 0
+    private var blockCounts: [String: Int] = [:]
+    @Published var reelProtectionActive = false
     #if DEBUG
     private var usesLocalReelFixture: Bool {
         platform == .instagram && ProcessInfo.processInfo.arguments.contains("--hf-reel-fixture")
@@ -88,6 +98,8 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
         webView = WKWebView(frame: .zero, configuration: configuration)
         super.init()
         bridge.owner = self
+        panGuard.owner = self
+        if platform == .instagram { webView.addGestureRecognizer(panGuard.recognizer) }
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
@@ -95,6 +107,10 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
         webView.scrollView.keyboardDismissMode = .interactive
         backObservation = webView.observe(\.canGoBack, options: [.initial, .new]) { [weak self] view, _ in
             Task { @MainActor [weak self] in self?.canGoBack = view.canGoBack }
+        }
+        urlObservation = webView.observe(\.url, options: [.old, .new]) { [weak self] _, change in
+            let before = change.oldValue ?? nil, after = change.newValue ?? nil
+            Task { @MainActor [weak self] in self?.observeNativeURL(before: before, after: after) }
         }
         #if DEBUG
         webView.isInspectable = true
@@ -129,6 +145,7 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
     }
 
     func reload() {
+        if webView.url == originURL { clearReelSession() }
         notice = nil
         externalURL = nil
         webView.reload()
@@ -138,19 +155,31 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
         returnTask?.cancel()
         returnTask = nil
         reelSession.clear()
+        opaqueReel = false
+        reelProtectionActive = false
+        pendingOrigin = nil
+        panGeneration += 1
         originURL = nil
         originItem = nil
         reelBlocked = false
+        webView.setAllMediaPlaybackSuspended(false, completionHandler: nil)
     }
 
     private func selectReel(_ id: String, userInitiated: Bool) -> Bool {
         let isNew = reelSession.id == nil
         guard reelSession.select(id, userInitiated: userInitiated) else { return false }
         if isNew {
-            originURL = lastAllowedURL ?? platform.home
-            let candidates = [webView.backForwardList.currentItem].compactMap { $0 } + webView.backForwardList.backList.reversed()
-            originItem = candidates.first(where: { $0.url == originURL })
+            if let intent = pendingOrigin, Date().timeIntervalSince(intent.time) < 10 {
+                originURL = intent.url
+                originItem = intent.item
+            } else {
+                originURL = lastAllowedURL ?? platform.home
+                let candidates = [webView.backForwardList.currentItem].compactMap { $0 } + webView.backForwardList.backList.reversed()
+                originItem = candidates.first(where: { $0.url == originURL })
+            }
+            pendingOrigin = nil
         }
+        reelProtectionActive = true
         return true
     }
 
@@ -160,11 +189,88 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
     }
 
     private func observeRoute() {
-        guard let url = webView.url, platform.owns(url.host?.lowercased() ?? ""),
-              !isAuthentication(url), !InstagramReel.isViewer(url),
-              !(reelSession.id != nil && InstagramReel.postID(in: url) != nil) else { return }
+        guard reelSession.id == nil, let url = webView.url,
+              platform.owns(url.host?.lowercased() ?? ""),
+              !isAuthentication(url), !InstagramReel.isViewer(url) else { return }
         lastAllowedURL = url
-        if reelSession.entered && !reelSession.blocked { clearReelSession() }
+    }
+
+    private func captureReelIntent(candidate: String?) {
+        guard reelSession.id == nil else { return }
+        let current = webView.url
+        let source = current.flatMap { url -> URL? in
+            guard url.scheme == "https", platform.owns(url.host?.lowercased() ?? ""),
+                  !isAuthentication(url), !InstagramReel.isViewer(url) else { return nil }
+            return url
+        } ?? lastAllowedURL ?? platform.home
+        let items = [webView.backForwardList.currentItem].compactMap { $0 } + webView.backForwardList.backList.reversed()
+        pendingOrigin = (source, items.first(where: { $0.url == source }), Date(), candidate)
+    }
+
+    private func observeNativeURL(before: URL?, after: URL?) {
+        guard platform == .instagram, before != after, let after,
+              after.scheme == "https", platform.owns(after.host?.lowercased() ?? "") else { return }
+        guard let selected = reelSession.id else { observeRoute(); return }
+        if let current = InstagramReel.id(in: after) ?? InstagramReel.postID(in: after) {
+            if current != selected { blockReel(source: "url") }
+            else { reelSession.enter() }
+        } else if after == originURL, let before,
+                  InstagramReel.id(in: before) != nil || InstagramReel.postID(in: before) != nil {
+            clearReelSession()
+            observeRoute()
+        }
+    }
+
+    fileprivate var canWatchReelPan: Bool {
+        platform == .instagram && reelSession.id != nil && !reelBlocked
+    }
+
+    fileprivate func prepareNativePan(at point: CGPoint) {
+        panGeneration += 1
+        let generation = panGeneration
+        panExempt = nil
+        panExceeded = false
+        guard webView.bounds.width > 0, webView.bounds.height > 0 else { return }
+        let x = Double(point.x / webView.bounds.width), y = Double(point.y / webView.bounds.height)
+        let script = "window.__hfReelGestureContext?.(\(x) * innerWidth, \(y) * innerHeight)"
+        webView.evaluateJavaScript(script, in: nil, in: .defaultClient) { [weak self] result in
+            guard let self, self.panGeneration == generation else { return }
+            if case .success(let value) = result, let scope = value as? [String: Any] {
+                self.panExempt = scope["exempt"] as? Bool ?? false
+            } else { self.panExempt = false }
+            self.enforceNativePan()
+        }
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 250_000_000)
+            guard let self, self.panGeneration == generation, self.panExempt == nil else { return }
+            self.panExempt = false
+            self.enforceNativePan()
+        }
+    }
+
+    fileprivate func observeNativePan(_ recognizer: UIPanGestureRecognizer) {
+        if recognizer.state == .began { nativePanCount += 1 }
+        guard canWatchReelPan else { return }
+        let movement = recognizer.translation(in: webView)
+        if abs(movement.y) >= 52 && abs(movement.y) > abs(movement.x) * 1.3 {
+            panExceeded = true
+            enforceNativePan()
+        }
+    }
+
+    private func enforceNativePan() {
+        if canWatchReelPan && panExceeded && panExempt == false { blockReel(source: "nativeGesture") }
+    }
+
+    func copyReelDiagnostics() {
+        // Local booleans/counters only. No URLs, clip IDs, messages, account or media content.
+        let data: [String: Any] = ["version": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") ?? "",
+            "selected": reelSession.id != nil, "entered": reelSession.entered, "blocked": reelBlocked,
+            "nativePans": nativePanCount, "blocks": blockCounts]
+        if let encoded = try? JSONSerialization.data(withJSONObject: data, options: [.prettyPrinted, .sortedKeys]) {
+            UIPasteboard.general.string = String(decoding: encoded, as: UTF8.self)
+            notice = "État de la protection copié, sans compte ni message."
+        }
     }
 
     func returnToReelOrigin() {
@@ -180,10 +286,12 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
         }
     }
 
-    private func blockReel() {
+    private func blockReel(source: String = "script") {
         guard !reelBlocked else { return }
+        blockCounts[source, default: 0] += 1
         reelSession.block()
         reelBlocked = true
+        webView.setAllMediaPlaybackSuspended(true, completionHandler: nil)
         webView.evaluateJavaScript("document.querySelectorAll('video').forEach(v => v.pause())",
                                    in: nil, in: .defaultClient, completionHandler: nil)
         returnTask = Task { @MainActor [weak self] in
@@ -206,21 +314,44 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
         }
         switch kind {
         case "ready": break
+        case "intent":
+            let candidate = body["id"] as? String
+            if candidate == nil || candidate.flatMap({ URL(string: "https://www.instagram.com/reel/" + $0 + "/") }).flatMap({ InstagramReel.id(in: $0) }) == candidate {
+                captureReelIntent(candidate: candidate)
+            }
         case "select":
             guard let id = body["id"] as? String,
                   let url = URL(string: "https://www.instagram.com/reel/" + id + "/"),
                   InstagramReel.id(in: url) == id else { reply(nil, "Invalid selection"); return }
+            let opaque = body["opaque"] as? Bool == true
+            if opaque {
+                guard let intent = pendingOrigin, Date().timeIntervalSince(intent.time) < 10 else {
+                    blockReel(); reply(nil, "Missing media intent"); return
+                }
+            }
             observeRoute()
+            opaqueReel = opaque
             guard selectReel(id, userInitiated: true) else { blockReel(); reply(nil, "Selection blocked"); return }
         case "enter": reelSession.enter()
-        case "route": observeRoute()
+        case "route":
+            if body["viewer"] as? Bool == true { reelSession.enter() }
+            else if let url = webView.url, !InstagramReel.isViewer(url) {
+                clearReelSession(); observeRoute()
+            }
         case "leave": clearReelSession(); observeRoute()
-        case "block": blockReel()
+        case "block":
+            #if DEBUG
+            if !(usesLocalReelFixture && ProcessInfo.processInfo.arguments.contains("--hf-ignore-script-block")) { blockReel() }
+            #else
+            blockReel()
+            #endif
         case "return": returnToReelOrigin()
         default: reply(nil, "Unknown event"); return
         }
+        let intent = pendingOrigin.flatMap { Date().timeIntervalSince($0.time) < 10 ? $0 : nil }
         reply(["id": reelSession.blocked ? NSNull() : (reelSession.id as Any? ?? NSNull()),
-               "blocked": reelSession.blocked], nil)
+               "blocked": reelSession.blocked, "opaque": opaqueReel, "origin": (originURL ?? intent?.url)?.absoluteString as Any? ?? NSNull(),
+               "intent": intent != nil, "candidate": intent?.candidate as Any? ?? NSNull()], nil)
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
@@ -336,6 +467,33 @@ private final class ReelMessageBridge: NSObject, WKScriptMessageHandlerWithReply
     }
 }
 
+@MainActor
+private final class ReelPanGuard: NSObject, UIGestureRecognizerDelegate {
+    weak var owner: BrowserController?
+    lazy var recognizer: UIPanGestureRecognizer = {
+        let recognizer = UIPanGestureRecognizer(target: self, action: #selector(moved(_:)))
+        recognizer.delegate = self
+        recognizer.minimumNumberOfTouches = 1
+        recognizer.maximumNumberOfTouches = 1
+        recognizer.cancelsTouchesInView = false
+        recognizer.delaysTouchesBegan = false
+        recognizer.delaysTouchesEnded = false
+        return recognizer
+    }()
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        guard let owner, owner.canWatchReelPan else { return false }
+        owner.prepareNativePan(at: touch.location(in: owner.webView))
+        return true
+    }
+    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        let value = recognizer.translation(in: recognizer.view)
+        return abs(value.y) > abs(value.x) * 1.3
+    }
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool { true }
+    @objc private func moved(_ gesture: UIPanGestureRecognizer) { owner?.observeNativePan(gesture) }
+}
+
 struct BrowserView: UIViewRepresentable {
     let controller: BrowserController
     func makeUIView(context: Context) -> WKWebView { controller.webView }
@@ -345,30 +503,57 @@ struct BrowserView: UIViewRepresentable {
 #if DEBUG
 extension BrowserController {
     // Only loaded with --hf-reel-fixture, never shown in the normal application.
-    static let localReelFixtureHTML = """
+    static var localReelFixtureHTML: String {
+        let touchOnly = ProcessInfo.processInfo.arguments.contains("--hf-touchend-entry")
+        let opaque = ProcessInfo.processInfo.arguments.contains("--hf-opaque-reader")
+        return """
     <!doctype html><html lang="fr"><head><meta name="viewport" content="width=device-width,initial-scale=1.0">
     <style>
-    :root {color-scheme:light dark;font:17px system-ui;background:Canvas;color:CanvasText}
-    body {margin:0;padding:20px;box-sizing:border-box} a,button {font:inherit;min-height:44px;padding:12px;display:inline-block}
-    article {border:1px solid GrayText;padding:16px;position:relative} video {display:block;width:100%;height:240px}
-    #comments {height:100px;overflow-y:auto;border:1px solid GrayText;margin-top:16px;padding:12px}
-    input {font:inherit;box-sizing:border-box;max-width:100%;padding:12px;margin:12px 0}
+    :root{color-scheme:light dark;font:17px system-ui;background:Canvas;color:CanvasText}
+    body{margin:0;padding:16px;box-sizing:border-box} a,button{font:inherit;min-height:44px;padding:12px;display:inline-block}
+    h1{font-size:24px;margin:12px 0} #portal{position:absolute;top:100px;left:16px;width:calc(100% - 32px);height:320px;pointer-events:none}
+    #reader{position:relative;background:Canvas;height:320px;border:1px solid GrayText}
+    #track{height:100%;overflow-y:scroll;scroll-snap-type:y mandatory}
+    .clip{box-sizing:border-box;min-height:100%;height:100%;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;justify-content:center;border-bottom:1px solid GrayText}
+    #comments{height:90px;overflow-y:auto;border:1px solid GrayText;margin-top:12px;padding:8px}
+    input{font:inherit;max-width:100%;padding:12px;box-sizing:border-box}
     </style></head><body><main id="content"></main><script>
-    function draw() {
-        const root = document.getElementById('content');
-        if (location.pathname.startsWith('/reel/')) {
-            root.innerHTML = '<h1>Reel choisi</h1><p>Fixture locale, sans compte et sans média envoyé.</p><article><video controls></video><a href="/reel/first/">Publication choisie</a><button id="next" aria-label="Reel suivant">Reel suivant</button></article><div id="comments"><div style="height:600px">Commentaires : leur défilement reste autorisé.</div></div><input placeholder="Écrire un commentaire"><p>Un geste vertical sur le lecteur doit interrompre cette vue.</p>';
-            document.getElementById('next').onclick = () => history.pushState({}, '', '/reel/second/');
-        } else {
-            root.innerHTML = '<h1>Page d’origine</h1><p>Fixture locale : recherche, message ou Story. Aucun compte n’est connecté.</p><a id="chosen" href="/reel/first/">Ouvrir le Reel choisi</a><input placeholder="Saisir du texte pour tester le clavier">';
-            document.getElementById('chosen').onclick = event => {
-                event.preventDefault(); history.pushState({}, '', '/reel/first/'); draw();
-                document.querySelector('video')?.dispatchEvent(new Event('play'));
-            };
+    const touchOnly = __TOUCH_ONLY__;
+    const opaque = __OPAQUE__;
+    function reader() {
+        if (!touchOnly && !opaque) history.pushState({}, '', '/reel/first/');
+        document.getElementById('content').innerHTML = '<h1>Reel choisi</h1><p>Fixture locale, URL et vidéo réutilisées.</p><video id="portal"></video><div id="reader"><div id="track" role="dialog" aria-label="Lecteur du Reel"><article class="clip"><p>Glisser ici pour changer de Reel</p><a href="/reel/first/">Premier clip</a></article><article class="clip"><p>Deuxième clip</p><a href="/reel/second/">Clip suivant</a></article></div></div><p id="visible">Reel affiché : first</p><button id="auto">Avancer sans changer URL</button><button id="url-only">Changer URL uniquement</button><div role="dialog" aria-label="Commentaires"><h2>Commentaires</h2><div id="comments" role="region" aria-label="Liste des commentaires"><div style="height:800px">Défilement des commentaires autorisé.</div></div></div>';
+        const track = document.getElementById('track');
+        if (opaque) {
+            document.getElementById('reader').style.height = '60vh';
+            document.querySelector('#content > p').remove();
+            document.querySelector('[aria-label=Commentaires]').style.display = 'none';
+            document.getElementById('portal').remove();
+            track.removeAttribute('role'); track.removeAttribute('aria-label');
+            for (const card of track.children) {
+                card.style.position = 'relative';
+                card.querySelector('a').remove();
+                let container = card;
+                for (let n = 0; n < 12; n++) { const child = document.createElement('div'); child.style.height = '100%'; container.append(child); container = child; }
+                const video = document.createElement('video'); video.style.cssText = 'height:100%;width:100%;position:absolute;inset:0;pointer-events:none'; container.append(video);
+            }
         }
+        track.addEventListener('scroll', () => document.getElementById('visible').textContent = 'Reel affiché : ' + (track.scrollTop > track.clientHeight / 2 ? 'second' : 'first'));
+        document.getElementById('auto').onclick = () => track.scrollTop = track.clientHeight;
+        document.getElementById('url-only').onclick = () => history.replaceState({}, '', '/reel/second/');
     }
-    addEventListener('popstate', draw); draw();
+    document.getElementById('content').innerHTML = '<h1>Page d’origine</h1><p>Fixture locale sans compte.</p><article><a id="chosen" href="/reel/first/"><img alt="Miniature du Reel">Ouvrir le Reel choisi</a><button id="like"><svg role="img" aria-label="J’aime" width="18" height="18"></svg>J’aime</button></article><input placeholder="Tester le clavier">';
+    if (opaque) {
+        const link = document.getElementById('chosen');
+        const button = document.createElement('button'); button.id = 'chosen'; button.textContent = link.textContent;
+        const thumbnail = document.createElement('img'); thumbnail.alt = 'Miniature'; button.append(thumbnail); link.replaceWith(button);
+    }
+    document.getElementById('like').onclick = () => document.getElementById('like').textContent = 'Aimé';
+    if (touchOnly) document.getElementById('chosen').addEventListener('touchend', event => {event.preventDefault(); reader()});
+    else document.getElementById('chosen').onclick = event => {event.preventDefault();reader()};
     </script></body></html>
-    """
+    """.replacingOccurrences(of: "__TOUCH_ONLY__", with: touchOnly ? "true" : "false")
+            .replacingOccurrences(of: "__OPAQUE__", with: opaque ? "true" : "false")
+    }
 }
 #endif

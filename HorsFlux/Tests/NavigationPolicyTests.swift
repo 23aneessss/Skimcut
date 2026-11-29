@@ -34,6 +34,19 @@ final class NavigationPolicyTests: XCTestCase {
         XCTAssertNil(InstagramReel.id(in: URL(string: "https://www.instagram.com.attacker.example/reel/first_clip/")!))
     }
 
+    func testProfilePrefixedReelRoutesUseTheSameSelectedIdentity() {
+        let policy = NavigationPolicy(platform: .instagram, settings: FilterSettings())
+        let first = URL(string: "https://www.instagram.com/public.account/reel/first/")!
+        XCTAssertEqual(InstagramReel.id(in: first), "first")
+        XCTAssertTrue(InstagramReel.isViewer(first))
+        XCTAssertEqual(policy.decide(first, selectedReelID: "first"), .allow)
+        for path in ["/public.account/reel/second/", "/public.account/reels/", "/public.account/reel/first/extra/"] {
+            guard case .block = policy.decide(URL(string: "https://www.instagram.com" + path)!, selectedReelID: "first") else {
+                return XCTFail("Prefixed routes must not bypass the single-clip policy")
+            }
+        }
+    }
+
     func testReelSessionNeedsIntentAndCannotSwitchOrRenewAfterBlocking() {
         var session = SingleReelSession()
         XCTAssertFalse(session.select("first", userInitiated: false))

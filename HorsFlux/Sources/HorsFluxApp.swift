@@ -122,6 +122,17 @@ struct BrowserScreen: View {
                         browserButton("Accueil du réseau", icon: "house") { controller.open(controller.platform.home) }
                         Spacer(minLength: 0)
                         browserButton("Recharger", icon: "arrow.clockwise") { controller.reload() }
+                        Spacer(minLength: 0)
+                        Menu {
+                            Text(controller.reelProtectionActive ? "Protection d’un Reel active" : "En attente d’un Reel choisi")
+                            Button("Copier l’état de la protection") { controller.copyReelDiagnostics() }
+                        } label: {
+                            Image(systemName: controller.reelProtectionActive ? "shield.lefthalf.filled" : "shield")
+                                .frame(minWidth: 44, minHeight: 44)
+                        }
+                        .accessibilityLabel("Protection Reel")
+                        .accessibilityValue(controller.reelProtectionActive ? "Active" : "En attente")
+                        .accessibilityIdentifier("reel-protection")
                     }
                     .padding(.horizontal, 12)
                     .background(Color(uiColor: .secondarySystemBackground))

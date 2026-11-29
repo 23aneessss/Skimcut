@@ -9,8 +9,8 @@ settings:
     GENERATE_INFOPLIST_FILE: YES
     INFOPLIST_KEY_CFBundleDisplayName: Hors Flux
     INFOPLIST_KEY_NSMicrophoneUsageDescription: Enregistrer un message vocal Instagram lorsque vous utilisez le bouton microphone.
-    MARKETING_VERSION: "0.2.0"
-    CURRENT_PROJECT_VERSION: "2"
+    MARKETING_VERSION: "0.2.2"
+    CURRENT_PROJECT_VERSION: "4"
     INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
     INFOPLIST_KEY_UILaunchScreen_Generation: YES
     INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
@@ -30,6 +30,17 @@ targets:
       - path: Tests
     dependencies:
       - target: HorsFlux
+  HorsFluxUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: HorsFlux
+    settings:
+      base:
+        TEST_TARGET_NAME: HorsFlux
+        PRODUCT_BUNDLE_IDENTIFIER: personal.horsflux.uitests
 schemes:
   HorsFlux:
     build:
@@ -38,3 +49,4 @@ schemes:
     test:
       targets:
         - HorsFluxTests
+        - HorsFluxUITests

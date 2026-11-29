@@ -1,5 +1,20 @@
 # Hors Flux — complete project handoff
 
+## Diagnostic du 29 novembre — lecteur Instagram sans changement d’URL
+
+Un essai sur le compte déjà ouvert dans le simulateur a confirmé le défaut signalé : un lecteur de Reels « Suggested » reste sur la route de conversation, avec plusieurs vidéos dans une piste `scroll-snap-type: y mandatory`, sans ancêtre `role=dialog`. Le bouclier restait « En attente ». Les tests précédents ne reproduisaient pas cette entrée sans permalien ; ils ne prouvaient donc pas le bon fonctionnement sur ce lecteur réel.
+
+La version 0.2.2/build 4 reconnaît cette structure après une interaction de confiance, même sans identifiant de Reel. Elle conserve un jeton de session opaque uniquement en mémoire, lie la session au premier média visible et surveille le défilement de sa piste, les changements de média et le geste natif. Un lecteur apparu sans sélection reconnue est fermé par précaution. Les Stories et les commentaires restent exemptés. L’écran de blocage suspend aussi la lecture avec l’API WebKit native, puis rétablit la lecture après le retour.
+
+Un second défaut a été observé pendant l’essai d’une vidéo publique : Instagram utilise aussi `/<profil>/reel/<clip>/`. L’ancien parseur ne reconnaissait pas cette route et restait inactif. La classification Swift, les liens et la surveillance JavaScript acceptent désormais cette forme, avec les mêmes restrictions d’hôte et de session. Des régressions de navigation et WebKit couvrent ce format.
+
+Les fixtures supplémentaires reproduisent une entrée par bouton, sans permalien, sans rôle de dialogue et sans changement d’URL. Elles utilisent toujours un store non persistant. Les observations réelles consignées ici portent uniquement sur la structure du lecteur et l’état du garde : aucune conversation, aucun cookie ni identifiant personnel n’a été exporté. Aucun message envoyé. La validation finale du correctif sur le site connecté est en cours ; ne pas annoncer les trois parcours réels ni l’iPhone comme vérifiés. L’implémentation exacte de SocialLite iOS reste non vérifiée.
+
+
+## Déploiement demandé le 29 novembre — version 0.2 sur l’iPhone
+
+La version actuelle 0.2.0/build 2 a été recompilée, signée, installée sans désinstallation et lancée avec succès sur l’iPhone 12 Pro Max, sous `personal.horsflux.pbfncnvlal`. Le processus actif et la déclaration du microphone ont été confirmés. Le profil Xcode utilisé expire le 30 novembre à 14 h 06, heure d’Alger. Le produit est dans `/tmp/horsflux-v02-device-build/Build/Products/Debug-iphoneos/HorsFlux.app`. Aucun essai de compte, envoi de vocal ou nouvelle suite de tests n’a été effectué. Les validations fonctionnelles sur site connecté restent ouvertes. Les mentions suivantes d’absence d’installation décrivent l’état du 27 novembre avant ce déploiement.
+
 ## Version 0.2 du 27 novembre — un Reel choisi, aucun Short, navigateur compact
 
 La dernière demande recentre le travail sur Instagram et YouTube. L’utilisateur veut regarder un premier Reel choisi depuis un message, le fil, la recherche ou une Story, puis être bloqué au passage au suivant et revenir au contexte précédent. Il a confirmé **« Stories normales, Reels limités à un seul clip »**. YouTube doit bloquer tous les Shorts, sans les convertir en vidéos ordinaires. Il a aussi signalé la place occupée par la barre supérieure et l’échec des vocaux Instagram.

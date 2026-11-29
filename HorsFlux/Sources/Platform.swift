@@ -88,7 +88,7 @@ struct NavigationPolicy {
                 if InstagramReel.postID(in: url) == selectedReelID { return .allow }
                 return .block("Un seul Reel choisi à la fois. Retour à la page précédente.")
             }
-            if let first = components.first, ["reel", "reels", "tv"].contains(first) {
+            if InstagramReel.isViewer(url) {
                 if let id = InstagramReel.id(in: url), id == selectedReelID { return .allow }
                 return .block("Un seul Reel choisi à la fois. Retour à la page précédente.")
             }
@@ -120,14 +120,19 @@ enum InstagramReel {
     static func id(in url: URL) -> String? {
         guard url.scheme == "https", let host = url.host?.lowercased(), Platform.instagram.owns(host),
               url.user == nil, url.password == nil, url.port == nil || url.port == 443 else { return nil }
-        let parts = url.path.split(separator: "/").map(String.init)
+        var parts = url.path.split(separator: "/").map(String.init)
+        if parts.count == 3, parts[0].range(of: "^[A-Za-z0-9_.]{1,30}$", options: .regularExpression) != nil,
+           ["reel", "reels", "tv"].contains(parts[1]) { parts.removeFirst() }
         guard parts.count == 2, ["reel", "reels", "tv"].contains(parts[0]),
               parts[1].range(of: "^[A-Za-z0-9_-]{1,128}$", options: .regularExpression) != nil else { return nil }
         return parts[1]
     }
 
     static func isViewer(_ url: URL) -> Bool {
-        ["reel", "reels", "tv"].contains(url.path.split(separator: "/").first.map(String.init) ?? "")
+        let parts = url.path.split(separator: "/").map(String.init)
+        return parts.first.map { ["reel", "reels", "tv"].contains($0) } == true ||
+            (parts.count >= 2 && parts[0].range(of: "^[A-Za-z0-9_.]{1,30}$", options: .regularExpression) != nil &&
+             ["reel", "reels", "tv"].contains(parts[1]))
     }
 
     // A /p/ URL is not inherently a Reel. It is guarded only after an explicit

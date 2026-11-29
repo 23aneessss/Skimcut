@@ -369,6 +369,64 @@ final class WebKitFilterTests: XCTestCase {
         try await waitFor("Boolean(document.getElementById('horsflux-single-reel-block'))", in: web)
     }
 
+    func testScrollablePortalDialogIsNotMistakenForComments() async throws {
+        let web = try await load(platform: .instagram, path: "/reel/first/", selectedReelID: "first", html: """
+            <html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>
+            <video style="width:300px;height:180px"></video>
+            <div id="reader-overlay" role="dialog" aria-label="Lecteur du Reel" style="height:120px;overflow-y:auto"><div style="height:600px">Surface du lecteur</div></div>
+            </body></html>
+            """)
+        try await waitFor("document.documentElement.dataset.horsfluxReel === 'active'", in: web)
+        _ = try await web.evaluateJavaScript("document.getElementById('reader-overlay').dispatchEvent(new WheelEvent('wheel',{deltaY:200,bubbles:true,cancelable:true}))")
+        try await waitFor("Boolean(document.getElementById('horsflux-single-reel-block'))", in: web)
+    }
+
+    func testScrollChangesCenteredClipWithoutURLOrVideoReplacement() async throws {
+        let web = try await load(platform: .instagram, path: "/reel/first/", selectedReelID: "first", html: """
+            <html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0">
+            <video id="portal" style="position:fixed;inset:0;width:300px;height:200px"></video>
+            <div id="track" style="position:relative;height:280px;overflow-y:scroll;scroll-snap-type:y mandatory">
+                <article style="height:280px;scroll-snap-align:start"><a href="/reel/first/">Premier clip</a></article>
+                <article style="height:280px;scroll-snap-align:start"><a href="/reel/second/">Second clip</a></article>
+            </div></body></html>
+            """)
+        try await waitFor("document.documentElement.dataset.horsfluxReel === 'active'", in: web)
+        let before = try await web.evaluateJavaScript("Boolean(document.getElementById('horsflux-single-reel-block'))") as? Bool
+        XCTAssertEqual(before, false)
+        _ = try await web.evaluateJavaScript("document.getElementById('track').scrollTop = 280")
+        try await waitFor("Boolean(document.getElementById('horsflux-single-reel-block'))", in: web)
+        let route = try await web.evaluateJavaScript("location.pathname") as? String
+        XCTAssertEqual(route, "/reel/first/")
+    }
+
+    private let opaqueReaderHTML = """
+        <html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+        <body style="margin:0"><div style="height:90vh;overflow-y:scroll;scroll-snap-type:y mandatory">
+        <div style="height:90vh;scroll-snap-align:start"><video style="height:100%;width:100%"></video></div>
+        <div style="height:90vh;scroll-snap-align:start"><video style="height:100%;width:100%"></video></div>
+        </div></body></html>
+        """
+
+    func testIDLessReaderWithoutTrustedIntentFailsClosed() async throws {
+        let web = try await load(platform: .instagram, path: "/direct/t/fixture/", html: opaqueReaderHTML)
+        try await waitFor("Boolean(document.getElementById('horsflux-single-reel-block'))", in: web)
+        XCTAssertFalse(reelBridge?.events.contains("select") == true)
+    }
+
+    func testStoriesWithMultipleVideosAreNotTreatedAsReelReader() async throws {
+        let web = try await load(platform: .instagram, path: "/stories/fixture/", html: opaqueReaderHTML)
+        let blocked = try await web.evaluateJavaScript("Boolean(document.getElementById('horsflux-single-reel-block'))") as? Bool
+        XCTAssertEqual(blocked, false)
+        XCTAssertFalse(reelBridge?.events.contains("select") == true)
+    }
+
+    func testProfilePrefixedReaderBlocksNextClip() async throws {
+        let web = try await load(platform: .instagram, path: "/public.account/reel/first/", selectedReelID: "first", html: selectedReelHTML.replacingOccurrences(of: "/reel/first/", with: "/public.account/reel/first/"))
+        try await waitFor("document.documentElement.dataset.horsfluxReel === 'active'", in: web)
+        _ = try await web.evaluateJavaScript("history.pushState({}, '', '/other.account/reel/second/')")
+        try await waitFor("Boolean(document.getElementById('horsflux-single-reel-block'))", in: web)
+    }
+
     func testMicrophonePermissionIsScopedToInstagramMessagesAndDeclared() {
         let origin = URL(string: "https://www.instagram.com/")!
         let conversation = URL(string: "https://www.instagram.com/direct/t/fixture/")!

@@ -14,9 +14,17 @@
 		C583CEE5FD5B820B7AAF7245 /* reel-guard.js in Resources */ = {isa = PBXBuildFile; fileRef = A7B858A4891132E5F01DD99D /* reel-guard.js */; };
 		D6EBDCB71390F524DADCBFBD /* filters.js in Resources */ = {isa = PBXBuildFile; fileRef = 9CB621FDBC19B8D8DB082BE6 /* filters.js */; };
 		DB149E5E3710E395B85E26CC /* Platform.swift in Sources */ = {isa = PBXBuildFile; fileRef = 366FB07485534F6F9BE8C8A1 /* Platform.swift */; };
+		DEDA6ABB9CC6E11E6CAD87DD /* ReelSwipeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC651C58B8C74136B21AE18C /* ReelSwipeTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		76696ADBB42A1ECECCD46627 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 1604D844BEDCE1608EDD087C /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E5E141636B92CD920EB78541;
+			remoteInfo = HorsFlux;
+		};
 		C43DA1068B555C895E784E27 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 1604D844BEDCE1608EDD087C /* Project object */;
@@ -27,6 +35,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		05E998ED557AC6DF17F34D3C /* HorsFluxUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = HorsFluxUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		117D423BFC32940781F3019C /* HorsFlux.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = HorsFlux.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		293D6EB9E94F6F4E9268A37E /* HorsFluxApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HorsFluxApp.swift; sourceTree = "<group>"; };
 		366FB07485534F6F9BE8C8A1 /* Platform.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Platform.swift; sourceTree = "<group>"; };
@@ -35,6 +44,7 @@
 		983B3B1925BE143372FFEE8D /* BrowserController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserController.swift; sourceTree = "<group>"; };
 		9CB621FDBC19B8D8DB082BE6 /* filters.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = filters.js; sourceTree = "<group>"; };
 		A7B858A4891132E5F01DD99D /* reel-guard.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "reel-guard.js"; sourceTree = "<group>"; };
+		EC651C58B8C74136B21AE18C /* ReelSwipeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReelSwipeTests.swift; sourceTree = "<group>"; };
 		F1FAA2F6BB7707FAFE3B2FE1 /* WebKitFilterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebKitFilterTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -63,6 +73,7 @@
 			children = (
 				117D423BFC32940781F3019C /* HorsFlux.app */,
 				45BDA425387A10A72702AC13 /* HorsFluxTests.xctest */,
+				05E998ED557AC6DF17F34D3C /* HorsFluxUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -76,12 +87,21 @@
 			path = Tests;
 			sourceTree = "<group>";
 		};
+		7F813E9DF540BC7472A2D694 /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				EC651C58B8C74136B21AE18C /* ReelSwipeTests.swift */,
+			);
+			path = UITests;
+			sourceTree = "<group>";
+		};
 		B82BD4FE4E7A0C09CAE2500B = {
 			isa = PBXGroup;
 			children = (
 				11DA2DF35823EB7451FE0FD8 /* Rules */,
 				4EC02DD28ED764D1DC1D53DB /* Sources */,
 				659C289B62F5156A3B38BFAF /* Tests */,
+				7F813E9DF540BC7472A2D694 /* UITests */,
 				56F6F34DCE7A5ACC0C43D1A9 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -125,6 +145,24 @@
 			productReference = 117D423BFC32940781F3019C /* HorsFlux.app */;
 			productType = "com.apple.product-type.application";
 		};
+		FBEFAB79DE2872DC03BCE80C /* HorsFluxUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E84A693754A606C1603F43A4 /* Build configuration list for PBXNativeTarget "HorsFluxUITests" */;
+			buildPhases = (
+				04C59CD68BE0C070ED812A70 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C2095ACD7E59B550F747C450 /* PBXTargetDependency */,
+			);
+			name = HorsFluxUITests;
+			packageProductDependencies = (
+			);
+			productName = HorsFluxUITests;
+			productReference = 05E998ED557AC6DF17F34D3C /* HorsFluxUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -134,6 +172,9 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
+					FBEFAB79DE2872DC03BCE80C = {
+						TestTargetID = E5E141636B92CD920EB78541;
+					};
 				};
 			};
 			buildConfigurationList = FBA9069C2FC6AA4DA6C72F1F /* Build configuration list for PBXProject "HorsFlux" */;
@@ -152,6 +193,7 @@
 			targets = (
 				E5E141636B92CD920EB78541 /* HorsFlux */,
 				E4B3B1DA8553595482EFA186 /* HorsFluxTests */,
+				FBEFAB79DE2872DC03BCE80C /* HorsFluxUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -169,6 +211,14 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		04C59CD68BE0C070ED812A70 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DEDA6ABB9CC6E11E6CAD87DD /* ReelSwipeTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		732F6D673B9C79857C334062 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -191,6 +241,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		C2095ACD7E59B550F747C450 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E5E141636B92CD920EB78541 /* HorsFlux */;
+			targetProxy = 76696ADBB42A1ECECCD46627 /* PBXContainerItemProxy */;
+		};
 		FA7A808FFBAFCC9EC38BF4BA /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = E5E141636B92CD920EB78541 /* HorsFlux */;
@@ -262,7 +317,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 4;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -281,7 +336,7 @@
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.2.0;
+				MARKETING_VERSION = 0.2.2;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = personal.horsflux.app;
@@ -309,6 +364,22 @@
 			};
 			name = Release;
 		};
+		98017DD4BE39EFCFBB56BD24 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = personal.horsflux.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = HorsFlux;
+			};
+			name = Release;
+		};
 		BE644AC1A529F42209C4DF8A /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -322,6 +393,22 @@
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
+		};
+		C606E16E85BE031709A9EA8C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = personal.horsflux.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = HorsFlux;
+			};
+			name = Debug;
 		};
 		F9928930E7A8BF2CBB80A767 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -357,7 +444,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 4;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -382,7 +469,7 @@
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.2.0;
+				MARKETING_VERSION = 0.2.2;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -413,6 +500,15 @@
 			buildConfigurations = (
 				1582E694E14491E4B4B078DE /* Debug */,
 				BE644AC1A529F42209C4DF8A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		E84A693754A606C1603F43A4 /* Build configuration list for PBXNativeTarget "HorsFluxUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C606E16E85BE031709A9EA8C /* Debug */,
+				98017DD4BE39EFCFBB56BD24 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

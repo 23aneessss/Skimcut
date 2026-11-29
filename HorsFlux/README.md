@@ -1,5 +1,16 @@
 # Hors Flux
 
+## Diagnostic du 29 novembre — lecteur Instagram sans changement d’URL
+
+Un essai sur le compte déjà ouvert dans le simulateur a confirmé le défaut signalé : un lecteur de Reels « Suggested » reste sur la route de conversation, avec plusieurs vidéos dans une piste `scroll-snap-type: y mandatory`, sans ancêtre `role=dialog`. Le bouclier restait « En attente ». Les tests précédents ne reproduisaient pas cette entrée sans permalien ; ils ne prouvaient donc pas le bon fonctionnement sur ce lecteur réel.
+
+La version 0.2.2/build 4 reconnaît cette structure après une interaction de confiance, même sans identifiant de Reel. Elle conserve un jeton de session opaque uniquement en mémoire, lie la session au premier média visible et surveille le défilement de sa piste, les changements de média et le geste natif. Un lecteur apparu sans sélection reconnue est fermé par précaution. Les Stories et les commentaires restent exemptés. L’écran de blocage suspend aussi la lecture avec l’API WebKit native, puis rétablit la lecture après le retour.
+
+Un second défaut a été observé pendant l’essai d’une vidéo publique : Instagram utilise aussi `/<profil>/reel/<clip>/`. L’ancien parseur ne reconnaissait pas cette route et restait inactif. La classification Swift, les liens et la surveillance JavaScript acceptent désormais cette forme, avec les mêmes restrictions d’hôte et de session. Des régressions de navigation et WebKit couvrent ce format.
+
+Les fixtures supplémentaires reproduisent une entrée par bouton, sans permalien, sans rôle de dialogue et sans changement d’URL. Elles utilisent toujours un store non persistant. Les observations réelles consignées ici portent uniquement sur la structure du lecteur et l’état du garde : aucune conversation, aucun cookie ni identifiant personnel n’a été exporté. Aucun message envoyé. La validation finale du correctif sur le site connecté est en cours ; ne pas annoncer les trois parcours réels ni l’iPhone comme vérifiés. L’implémentation exacte de SocialLite iOS reste non vérifiée.
+
+
 Prototype personnel iPhone indépendant, SwiftUI et WebKit, minimum iOS 17. Version actuelle : **0.2.0, build 2**. Le nom et la planche visuelle restent des propositions.
 
 ## Comportement actuel
@@ -37,7 +48,7 @@ Un parcours local interactif sans compte a également vérifié le clic réel, l
 
 Restent à vérifier : ouverture réelle depuis les DMs, le fil, la recherche et les Stories, lecture et commentaires sur le site actuel, exactitude du contexte restauré, clavier logiciel de l’iPhone et enregistrement/envoi d’un vocal. Si le site masque l’identité d’un média ou utilise une entrée non reconnue, le garde peut bloquer le premier clip ou nécessiter une adaptation. Une vidéo courte présentée par YouTube comme une vidéo ordinaire `/watch` ne peut pas être classée comme Short à partir de sa seule durée.
 
-La version 0.2 a été compilée et lancée dans le simulateur, **pas installée sur l’iPhone physique**. Aucune connexion, création de compte ou émission de message n’a été effectuée pendant ces changements. L’implémentation exacte de SocialLite sur iOS reste non vérifiée.
+Le 29 novembre, sur demande explicite, la version **0.2.0/build 2 a été recompilée, installée et lancée sur l’iPhone 12 Pro Max** sous l’identifiant existant `personal.horsflux.pbfncnvlal`, sans désinstallation. Le processus actif et la déclaration du microphone ont été confirmés. Le profil de signature utilisé expire le 30 novembre 2026 à 14 h 06, heure d’Alger. Les essais de compte, de lecture réelle et de vocaux restent à effectuer ; aucun message n’a été envoyé par l’agent. L’implémentation exacte de SocialLite sur iOS reste non vérifiée.
 
 Le [journal de validation](VALIDATION.md) conserve les résultats et l’historique. Les [rapports précédents](../validation/2026-11-23-v1-tests.json) concernent l’ancienne V1.
 
