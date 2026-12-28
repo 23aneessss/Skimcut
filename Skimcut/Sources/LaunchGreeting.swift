@@ -34,7 +34,7 @@ struct LaunchingHomeView: View {
 }
 
 private struct LaunchGreeting: View, Animatable {
-    static let duration = 1.35
+    static let duration = 2.35
     var elapsed: Double
 
     var animatableData: Double {
@@ -44,40 +44,101 @@ private struct LaunchGreeting: View, Animatable {
 
     private let mascotSize: CGFloat = 144 // Matches the native launch storyboard.
     private let sourceSize: CGFloat = 172   // The square crop shared by both mascot assets.
+    private let pushOff = 0.21
+    private let impact = 0.72
+    private let secondLanding = 0.97
+    private let ground: Double = 4
+    private let eyeInk = Color(red: 27.0 / 255, green: 21.0 / 255, blue: 54.0 / 255)
 
     var body: some View {
-        // Anticipation, takeoff, and landing share the same timeline.
-        let tilt = sample([(0, 0), (0.22, -7), (0.55, 19), (0.84, -4), (1.06, 0)])
-        let lift = sample([(0, 0), (0.22, 4), (0.53, -18), (0.79, 3), (0.94, -4), (1.09, 0)])
-        let stretch = sample([(0, 1), (0.22, 0.96), (0.41, 1.045), (0.53, 1), (0.79, 0.92), (0.96, 1.02), (1.10, 1)])
-        let wink = sample([(0.88, 1), (0.96, 0.13), (1.03, 0.13), (1.16, 1)])
-        let opacity = sample([(1.16, 1), (Self.duration, 0)])
+        let tilt = sample([(0, 0), (pushOff, -12), (0.49, 28), (0.77, -7), (0.91, 3), (1.09, 0)])
+        let drift = sample([(0, 0), (pushOff, -7), (0.48, 17), (impact, 21), (0.89, 8), (1.09, 0)])
+        let stretch = sample([
+            (0, 1), (pushOff, 0.87), (0.31, 1.075), (0.49, 1), (0.64, 1.06),
+            (impact + 0.03, 0.82), (0.83, 1.045), (secondLanding, 0.95), (1.09, 1)
+        ])
+        let glanceX = sample([(0, 0), (0.12, 0), (pushOff, 4), (0.58, 3), (0.80, 0)])
+        let glanceY = sample([(0, 0), (pushOff, 0), (0.48, -2), (0.67, 2), (0.85, 0)])
+        let leftEye = sample([(0.71, 1), (0.77, 0.62), (0.88, 1)])
+        let rightEye = sample([(0.78, 1), (0.84, 0), (0.90, 0), (1.07, 1)])
+        let logoRise = sample([(1.09, 0), (1.44, -28)])
+        let slogan = sample([(1.16, 0), (1.45, 1)])
+        let opacity = sample([(2.12, 1), (Self.duration, 0)])
+        let airborne = max(0, ground - verticalOffset) / 44
+        let shadow = sample([(0, 0), (0.17, 0.26), (1.04, 0.26), (1.17, 0)])
 
         ZStack {
             Color("LaunchIndigo")
-            mascot(eyelid: wink)
-                .scaleEffect(x: 1 / stretch, y: stretch, anchor: .center)
+            Ellipse()
+                .fill(eyeInk)
+                .frame(width: 76, height: 11)
+                .scaleEffect(x: 1 - 0.38 * airborne, y: 1 - 0.32 * airborne)
+                .opacity(shadow * (1 - 0.68 * airborne))
+                .offset(x: drift, y: 67 + ground)
+            mascot(leftEye: leftEye, rightEye: rightEye, glanceX: glanceX, glanceY: glanceY)
+                .scaleEffect(x: 1 / stretch, y: stretch, anchor: .bottom)
                 .rotationEffect(.degrees(tilt))
-                .offset(y: lift)
+                .offset(x: drift, y: verticalOffset + logoRise)
+            Text("Un clip à la fois.")
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(.white)
+                .multilineTextAlignment(.center)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                .padding(.horizontal, 24)
+                .opacity(slogan)
+                .offset(y: 68 + 9 * (1 - slogan))
         }
         .opacity(opacity)
     }
 
-    private func mascot(eyelid: CGFloat) -> some View {
+    private var verticalOffset: Double {
+        if elapsed < pushOff { return sample([(0, 0), (pushOff, ground)]) }
+        if elapsed < impact { return jump(from: pushOff, to: impact, height: 44) }
+        if elapsed < secondLanding { return jump(from: impact, to: secondLanding, height: 10) }
+        return sample([(secondLanding, ground), (1.09, 0)])
+    }
+
+    // The arc slows at its peak and accelerates into the ground.
+    private func jump(from start: Double, to end: Double, height: Double) -> Double {
+        let progress = (elapsed - start) / (end - start)
+        return ground - 4 * height * progress * (1 - progress)
+    }
+
+    private func mascot(leftEye: CGFloat, rightEye: CGFloat, glanceX: CGFloat, glanceY: CGFloat) -> some View {
         let unit = mascotSize / sourceSize
+        let atRest = leftEye == 1 && rightEye == 1 && glanceX == 0 && glanceY == 0
         return ZStack(alignment: .topLeading) {
-            Image(eyelid == 1 ? "LaunchMascot" : "LaunchMascotFace")
+            Image(atRest ? "LaunchMascot" : "LaunchMascotBody")
                 .resizable()
                 .frame(width: mascotSize, height: mascotSize)
 
-            if eyelid != 1 {
-                // Restore just the right eye over the same crop while it winks.
+            if !atRest {
                 Capsule()
-                    .fill(Color(red: 27.0 / 255, green: 21.0 / 255, blue: 54.0 / 255))
-                    .frame(width: 28 * unit, height: 15 * unit)
-                    .scaleEffect(x: 1, y: eyelid)
+                    .fill(eyeInk)
+                    .frame(width: 17 * unit, height: 29 * unit)
+                    .scaleEffect(x: 1, y: leftEye, anchor: .bottom)
+                    .position(x: (103.5 - 42 + glanceX) * unit, y: (120.5 - 43 + glanceY) * unit)
+
+                Canvas { context, size in
+                    let closed = 1 - rightEye
+                    let middle = size.width / 2
+                    let edge = (6.5 + 3.5 * closed) * unit
+                    let y = size.height / 2 + 3.4 * closed * unit
+                    var lid = Path()
+                    lid.move(to: CGPoint(x: middle - edge, y: y))
+                    lid.addQuadCurve(
+                        to: CGPoint(x: middle + edge, y: y),
+                        control: CGPoint(x: middle, y: y + 6 * closed * unit)
+                    )
+                    context.stroke(
+                        lid,
+                        with: .color(eyeInk),
+                        style: StrokeStyle(lineWidth: (3.4 + 11.6 * rightEye) * unit, lineCap: .round)
+                    )
+                }
+                    .frame(width: 36 * unit, height: 30 * unit)
                     .rotationEffect(.degrees(-15))
-                    .position(x: (146 - 42) * unit, y: (123.5 - 43) * unit)
+                    .position(x: (146 - 42 + glanceX) * unit, y: (123.5 - 43 + glanceY) * unit)
             }
         }
         .frame(width: mascotSize, height: mascotSize)
