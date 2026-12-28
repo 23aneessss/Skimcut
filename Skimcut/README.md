@@ -11,7 +11,7 @@ Un second défaut a été observé pendant l’essai d’une vidéo publique : I
 Les fixtures supplémentaires reproduisent une entrée par bouton, sans permalien, sans rôle de dialogue et sans changement d’URL. Elles utilisent toujours un store non persistant. Les observations réelles consignées ici portent uniquement sur la structure du lecteur et l’état du garde : aucune conversation, aucun cookie ni identifiant personnel n’a été exporté. Aucun message envoyé. Cette validation historique concernait la version 0.2.2. Les résultats de la 0.2.3 figurent dans le journal de validation. L’implémentation exacte de SocialLite iOS reste non vérifiée.
 
 
-Prototype personnel iPhone indépendant, SwiftUI et WebKit, minimum iOS 17. Version actuelle : **0.2.7, build 9**. L’icône Skimcut utilise l’encoche arrondie.
+Prototype personnel iPhone indépendant, SwiftUI et WebKit, minimum iOS 17. Version actuelle : **0.2.8, build 10**. L’écran de lancement natif affiche la mascotte arrondie sur fond indigo pendant le démarrage.
 
 ## Comportement actuel
 

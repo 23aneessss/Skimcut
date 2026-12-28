@@ -15,6 +15,7 @@
 		45B29725DB286E219C2BF1D1 /* WebKitFilterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13C50219A1FA03130410FF95 /* WebKitFilterTests.swift */; };
 		5F24E022AF61ABD096C39C4D /* Platform.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5B3C0C0CDE9F7F1D5E55465 /* Platform.swift */; };
 		7563B3DC28C1223787F86E3B /* ReelSwipeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0814014D7DAF48BB69F16CB4 /* ReelSwipeTests.swift */; };
+		DC409582630745CEF5498536 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 7A6B3FC390A8416062D65C28 /* LaunchScreen.storyboard */; };
 		FB4C5FA8F4FF173B7EE53B6C /* filters.js in Resources */ = {isa = PBXBuildFile; fileRef = 73BB4BC045BE0706605D6827 /* filters.js */; };
 /* End PBXBuildFile section */
 
@@ -41,6 +42,7 @@
 		1CA53D3655C42F6BB763CF5E /* reel-guard.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "reel-guard.js"; sourceTree = "<group>"; };
 		3F9E8E05120958C9EA0C82E5 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		73BB4BC045BE0706605D6827 /* filters.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = filters.js; sourceTree = "<group>"; };
+		7A6B3FC390A8416062D65C28 /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
 		7B8EAD982A9098169C4B5D9A /* SkimcutUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = SkimcutUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		7FE6D971EB7CA79E58C8D2F8 /* BrowserController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserController.swift; sourceTree = "<group>"; };
 		976D9A51D259B3D4A5CBC42D /* NavigationPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationPolicyTests.swift; sourceTree = "<group>"; };
@@ -65,6 +67,7 @@
 			isa = PBXGroup;
 			children = (
 				3F9E8E05120958C9EA0C82E5 /* Assets.xcassets */,
+				DA4F0860FBBBD9B1D8D8E20C /* Resources */,
 				EBFE190341EBB79F7A23A691 /* Rules */,
 				82A8874D1D64D077A38F8B0A /* Sources */,
 				6113777D050214E4C331A823 /* Tests */,
@@ -98,6 +101,14 @@
 				C76988EECA4EB94E48D0199C /* SkimcutApp.swift */,
 			);
 			path = Sources;
+			sourceTree = "<group>";
+		};
+		DA4F0860FBBBD9B1D8D8E20C /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				7A6B3FC390A8416062D65C28 /* LaunchScreen.storyboard */,
+			);
+			path = Resources;
 			sourceTree = "<group>";
 		};
 		EBFE190341EBB79F7A23A691 /* Rules */ = {
@@ -207,6 +218,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				32DEC8A6FCCE4B5ED39203B2 /* Assets.xcassets in Resources */,
+				DC409582630745CEF5498536 /* LaunchScreen.storyboard in Resources */,
 				FB4C5FA8F4FF173B7EE53B6C /* filters.js in Resources */,
 				370BEDC76F9633FFBF3C6793 /* reel-guard.js in Resources */,
 			);
@@ -339,7 +351,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -362,9 +374,9 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Enregistrer un message vocal Instagram lorsque vous utilisez le bouton microphone.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.2.7;
+				MARKETING_VERSION = 0.2.8;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -413,7 +425,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -430,9 +442,9 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Enregistrer un message vocal Instagram lorsque vous utilisez le bouton microphone.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.2.7;
+				MARKETING_VERSION = 0.2.8;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = personal.skimcut.app;
