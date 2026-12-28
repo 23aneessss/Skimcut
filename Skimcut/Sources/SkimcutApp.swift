@@ -6,9 +6,15 @@ struct SkimcutApp: App {
         WindowGroup {
             #if DEBUG
             let arguments = ProcessInfo.processInfo.arguments
-            if arguments.contains("--hf-reel-fixture") && !arguments.contains("--hf-start-on-launcher") {
-                NavigationStack { BrowserScreen(platform: .instagram) }
-            } else { LaunchingHomeView() }
+            if arguments.contains("--hf-reel-fixture") {
+                if arguments.contains("--hf-start-on-launcher") {
+                    HomeView()
+                } else {
+                    NavigationStack { BrowserScreen(platform: .instagram) }
+                }
+            } else {
+                LaunchingHomeView()
+            }
             #else
             LaunchingHomeView()
             #endif
@@ -17,41 +23,92 @@ struct SkimcutApp: App {
 }
 
 struct HomeView: View {
+    var greetingInProgress = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var path: [Platform] = []
+
+    private let paper = Color(red: 245.0 / 255, green: 243.0 / 255, blue: 237.0 / 255)
+    private let ink = Color(red: 27.0 / 255, green: 21.0 / 255, blue: 54.0 / 255)
+
+    private var colorScheme: ColorScheme? {
+        if greetingInProgress { return .dark }
+        return path.isEmpty ? .light : nil
+    }
+
     var body: some View {
-        NavigationStack {
-            List {
-                Section("Ouvrir un réseau") {
-                    ForEach(Platform.allCases.filter { $0 != .snapchat }) { platform in
-                        NavigationLink {
-                            if platform == .snapchat {
-                                SnapchatAvailabilityScreen()
-                            } else {
-                                BrowserScreen(platform: platform)
-                            }
-                        } label: {
-                            Label {
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(platform.title)
-                                    if let subtitle = platform.subtitle {
-                                        Text(subtitle).font(.caption).foregroundStyle(.secondary)
-                                    }
-                                }
-                            } icon: {
-                                Image(systemName: platform.icon)
-                            }
+        NavigationStack(path: $path) {
+            GeometryReader { geometry in
+                let stacks = dynamicTypeSize.isAccessibilitySize || geometry.size.width < 350
+                let layout = stacks
+                    ? AnyLayout(VStackLayout(spacing: 14))
+                    : AnyLayout(HStackLayout(spacing: 14))
+
+                ScrollView {
+                    VStack(spacing: 36) {
+                        Image("LaunchMascot")
+                            .resizable()
+                            .frame(width: 63, height: 63)
+                            .frame(width: 88, height: 88)
+                            .background(ink, in: RoundedRectangle(cornerRadius: 26))
+                            .accessibilityHidden(true)
+
+                        layout {
+                            networkLink(.instagram, mark: "InstagramMark")
+                            networkLink(.youtube, mark: "YouTubeMark")
                         }
                     }
+                    .frame(maxWidth: 380)
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 24)
+                    .frame(maxWidth: .infinity, minHeight: geometry.size.height)
                 }
-                Section("Navigation choisie") {
-                    Text("Retrouve l’accueil Instagram, tes messages et les vidéos YouTube habituelles. Les boutons Reels et Shorts sont masqués.")
-                    Text("Un Reel choisi à la fois : au passage au suivant, retour à ta page précédente. Les Stories restent normales. Les Shorts YouTube sont entièrement bloqués.")
-                    Text("Depuis l’accueil d’un réseau, glisse depuis le bord gauche pour revenir ici.")
-                }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+                .scrollBounceBehavior(.basedOnSize)
             }
-            .navigationTitle("Skimcut")
+            .background(paper.ignoresSafeArea())
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: Platform.self) { platform in
+                BrowserScreen(platform: platform)
+            }
         }
+        .preferredColorScheme(colorScheme)
+    }
+
+    private func networkLink(_ platform: Platform, mark: String) -> some View {
+        NavigationLink(value: platform) {
+            VStack(spacing: 12) {
+                Image(mark)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 44, height: 44)
+                    .accessibilityHidden(true)
+                Text(platform.title)
+                    .multilineTextAlignment(.center)
+            }
+            .foregroundStyle(ink)
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(NetworkButtonStyle())
+    }
+}
+
+private struct NetworkButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        let outline = RoundedRectangle(cornerRadius: 24)
+        return configuration.label
+            .font(.headline)
+            .padding(.vertical, 20)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 126)
+            .background {
+                outline
+                    .fill(configuration.isPressed
+                        ? Color(red: 0.93, green: 0.91, blue: 0.86)
+                        : Color(red: 1, green: 0.996, blue: 0.98))
+                    .overlay {
+                        outline.strokeBorder(Color(red: 0.88, green: 0.86, blue: 0.82), lineWidth: 1)
+                    }
+            }
+            .contentShape(outline)
     }
 }
 

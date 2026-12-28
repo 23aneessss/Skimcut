@@ -45,6 +45,8 @@ final class ReelSwipeTests: XCTestCase {
         app.launch()
         let instagram = app.buttons["Instagram"].firstMatch
         XCTAssertTrue(instagram.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["YouTube"].firstMatch.isHittable)
+        XCTAssertFalse(app.staticTexts["Navigation choisie"].exists)
         instagram.tap()
         XCTAssertTrue(app.webViews.staticTexts["Page d’origine"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["browser-back"].firstMatch.exists)

@@ -8,7 +8,7 @@ struct LaunchingHomeView: View {
     private var isGreetingVisible: Bool { !reduceMotion && !finished }
 
     var body: some View {
-        HomeView()
+        HomeView(greetingInProgress: isGreetingVisible)
             .accessibilityHidden(isGreetingVisible)
             .overlay {
                 if isGreetingVisible {

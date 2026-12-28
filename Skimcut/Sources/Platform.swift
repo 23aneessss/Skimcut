@@ -13,16 +13,6 @@ enum Platform: String, CaseIterable, Identifiable {
         case .snapchat: return "Snapchat"
         }
     }
-    var icon: String {
-        switch self {
-        case .instagram: return "bubble.left"
-        case .youtube: return "play.rectangle"
-        case .snapchat: return "bubble.left.and.bubble.right"
-        }
-    }
-    var subtitle: String? {
-        self == .snapchat ? "Connexion indisponible sur iPhone" : nil
-    }
     var home: URL {
         switch self {
         case .instagram: return URL(string: "https://www.instagram.com/")!
