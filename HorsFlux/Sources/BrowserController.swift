@@ -2,8 +2,14 @@ import SwiftUI
 import WebKit
 import AVFoundation
 
+struct BrowserNotice {
+    enum Action { case retry, settings, safari(URL) }
+    let message: String
+    var action: Action? = nil
+}
+
 @MainActor
-final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate {
+final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate, UIGestureRecognizerDelegate {
     let webView: WKWebView
     let platform: Platform
     private let policy: NavigationPolicy
@@ -22,19 +28,22 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
     private var panGeneration = 0
     private var panExempt: Bool?
     private var panExceeded = false
-    private var nativePanCount = 0
-    private var blockCounts: [String: Int] = [:]
-    @Published var reelProtectionActive = false
+    var onExit: (() -> Void)?
+    private lazy var exitGesture: UIPanGestureRecognizer = {
+        let gesture = UIPanGestureRecognizer(target: self, action: #selector(handleExitGesture))
+        gesture.delegate = self
+        gesture.maximumNumberOfTouches = 1
+        gesture.cancelsTouchesInView = false
+        return gesture
+    }()
     #if DEBUG
     private var usesLocalReelFixture: Bool {
         platform == .instagram && ProcessInfo.processInfo.arguments.contains("--hf-reel-fixture")
     }
     #endif
-    @Published var notice: String?
-    @Published var externalURL: URL?
-    @Published var canGoBack = false
+    @Published var notice: BrowserNotice?
+    @Published private(set) var showsBackButton = false
     @Published var reelBlocked = false
-    @Published var microphoneDenied = false
 
     static let routeHook = """
         (() => {
@@ -80,6 +89,7 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
         #else
         configuration.websiteDataStore = .default()
         #endif
+        configuration.defaultWebpagePreferences.preferredContentMode = .mobile
         configuration.allowsInlineMediaPlayback = true
         configuration.allowsPictureInPictureMediaPlayback = true
         let source = try? Self.filterSource(platform: platform, settings: settings)
@@ -102,34 +112,32 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
         if platform == .instagram { webView.addGestureRecognizer(panGuard.recognizer) }
         webView.navigationDelegate = self
         webView.uiDelegate = self
-        webView.allowsBackForwardNavigationGestures = true
+        webView.addGestureRecognizer(exitGesture)
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.scrollView.keyboardDismissMode = .interactive
-        backObservation = webView.observe(\.canGoBack, options: [.initial, .new]) { [weak self] view, _ in
-            Task { @MainActor [weak self] in self?.canGoBack = view.canGoBack }
+        backObservation = webView.observe(\.canGoBack, options: [.initial, .new]) { [weak self] _, _ in
+            Task { @MainActor [weak self] in self?.updateBackControls() }
         }
         urlObservation = webView.observe(\.url, options: [.old, .new]) { [weak self] _, change in
             let before = change.oldValue ?? nil, after = change.newValue ?? nil
-            Task { @MainActor [weak self] in self?.observeNativeURL(before: before, after: after) }
+            Task { @MainActor [weak self] in
+                self?.observeNativeURL(before: before, after: after)
+                self?.updateBackControls()
+            }
         }
         #if DEBUG
         webView.isInspectable = true
         #endif
         if source == nil {
-            notice = "Les règles de filtrage sont introuvables. Ferme puis relance l’application."
+            notice = BrowserNotice(message: "Les règles de filtrage sont introuvables. Ferme puis relance l’application.")
         } else {
-            #if DEBUG
-            open(usesLocalReelFixture ? URL(string: "https://www.instagram.com/explore/search/")! : platform.home)
-            #else
             open(platform.home)
-            #endif
         }
     }
 
     func open(_ url: URL) {
         clearReelSession()
         notice = nil
-        externalURL = nil
         loadPage(url)
     }
 
@@ -147,8 +155,48 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
     func reload() {
         if webView.url == originURL { clearReelSession() }
         notice = nil
-        externalURL = nil
         webView.reload()
+    }
+
+    private var atNetworkHome: Bool {
+        guard let url = webView.url else { return true }
+        return platform.owns(url.host?.lowercased() ?? "") && url.path == platform.home.path
+    }
+
+    private func updateBackControls() {
+        let inReel = reelSession.id != nil
+        let path = webView.url?.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        // Instagram's main tabs already provide navigation. Keep their
+        // search field and inbox header clear of the floating control.
+        let instagramTab = platform == .instagram && ["explore", "explore/search", "direct/inbox"].contains(path ?? "")
+        showsBackButton = inReel || (!atNetworkHome && !instagramTab)
+        let allowsWebBack = !inReel && !atNetworkHome && webView.canGoBack
+        webView.allowsBackForwardNavigationGestures = allowsWebBack
+        exitGesture.isEnabled = !inReel && atNetworkHome
+    }
+
+    func goBack() {
+        if reelBlocked || reelSession.id != nil {
+            returnToReelOrigin()
+        } else if !atNetworkHome && webView.canGoBack {
+            webView.goBack()
+        } else {
+            onExit?()
+        }
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        touch.location(in: webView).x <= 24
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool { true }
+
+    @objc private func handleExitGesture(_ gesture: UIPanGestureRecognizer) {
+        let movement = gesture.translation(in: webView)
+        if gesture.state == .ended && movement.x >= 54 && movement.x > abs(movement.y) * 1.4 {
+            goBack()
+        }
     }
 
     private func clearReelSession() {
@@ -156,12 +204,12 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
         returnTask = nil
         reelSession.clear()
         opaqueReel = false
-        reelProtectionActive = false
         pendingOrigin = nil
         panGeneration += 1
         originURL = nil
         originItem = nil
         reelBlocked = false
+        updateBackControls()
         webView.setAllMediaPlaybackSuspended(false, completionHandler: nil)
     }
 
@@ -179,7 +227,7 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
             }
             pendingOrigin = nil
         }
-        reelProtectionActive = true
+        updateBackControls()
         return true
     }
 
@@ -212,7 +260,7 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
               after.scheme == "https", platform.owns(after.host?.lowercased() ?? "") else { return }
         guard let selected = reelSession.id else { observeRoute(); return }
         if let current = InstagramReel.id(in: after) ?? InstagramReel.postID(in: after) {
-            if current != selected { blockReel(source: "url") }
+            if current != selected { blockReel() }
             else { reelSession.enter() }
         } else if after == originURL, let before,
                   InstagramReel.id(in: before) != nil || InstagramReel.postID(in: before) != nil {
@@ -249,7 +297,6 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
     }
 
     fileprivate func observeNativePan(_ recognizer: UIPanGestureRecognizer) {
-        if recognizer.state == .began { nativePanCount += 1 }
         guard canWatchReelPan else { return }
         let movement = recognizer.translation(in: webView)
         if abs(movement.y) >= 52 && abs(movement.y) > abs(movement.x) * 1.3 {
@@ -259,26 +306,13 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
     }
 
     private func enforceNativePan() {
-        if canWatchReelPan && panExceeded && panExempt == false { blockReel(source: "nativeGesture") }
-    }
-
-    func copyReelDiagnostics() {
-        // Local booleans/counters only. No URLs, clip IDs, messages, account or media content.
-        let data: [String: Any] = ["version": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") ?? "",
-            "selected": reelSession.id != nil, "entered": reelSession.entered, "blocked": reelBlocked,
-            "nativePans": nativePanCount, "blocks": blockCounts]
-        if let encoded = try? JSONSerialization.data(withJSONObject: data, options: [.prettyPrinted, .sortedKeys]) {
-            UIPasteboard.general.string = String(decoding: encoded, as: UTF8.self)
-            notice = "État de la protection copié, sans compte ni message."
-        }
+        if canWatchReelPan && panExceeded && panExempt == false { blockReel() }
     }
 
     func returnToReelOrigin() {
         let target = originURL ?? lastAllowedURL ?? platform.home
         let item = originItem
         clearReelSession()
-        notice = "Un seul Reel à la fois. Tu es revenu à ta page précédente."
-        externalURL = nil
         if let item, webView.backForwardList.backList.contains(where: { $0 === item }) {
             webView.go(to: item)
         } else {
@@ -286,9 +320,8 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
         }
     }
 
-    private func blockReel(source: String = "script") {
+    private func blockReel() {
         guard !reelBlocked else { return }
-        blockCounts[source, default: 0] += 1
         reelSession.block()
         reelBlocked = true
         webView.setAllMediaPlaybackSuspended(true, completionHandler: nil)
@@ -384,7 +417,7 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
             decisionHandler(.cancel)
             if let previous = lastReplacement, previous.url == target,
                Date().timeIntervalSince(previous.time) < 5 {
-                notice = "Le site revient au lecteur bloqué. Reviens à l’accueil."
+                notice = BrowserNotice(message: "Le site revient au lecteur bloqué. Reviens à l’accueil.")
                 return
             }
             lastReplacement = (target, Date())
@@ -392,11 +425,10 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
         case .block(let message):
             decisionHandler(.cancel)
             if platform == .instagram && (InstagramReel.isViewer(url) || (reelSession.id != nil && InstagramReel.postID(in: url) != nil)) { blockReel() }
-            else { notice = message }
+            else { notice = BrowserNotice(message: message) }
         case .external(let url):
             decisionHandler(.cancel)
-            externalURL = url
-            notice = "Ce lien s’ouvre dans Safari, où les filtres Hors Flux ne s’appliquent pas."
+            notice = BrowserNotice(message: "Ce lien s’ouvre dans Safari.", action: .safari(url))
         }
     }
 
@@ -407,7 +439,6 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
         if action.targetFrame == nil, let url = action.request.url {
             // The navigation delegate has already approved this URL. Preserve the Reel session.
             notice = nil
-            externalURL = nil
             loadPage(url)
         }
         return nil
@@ -435,11 +466,12 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
         }
         let authorization = AVCaptureDevice.authorizationStatus(for: .audio)
         if authorization == .denied || authorization == .restricted {
-            microphoneDenied = true
-            notice = "Le microphone est désactivé. Autorise-le dans les réglages pour enregistrer un vocal Instagram."
+            notice = BrowserNotice(
+                message: "Autorise le microphone dans les réglages pour enregistrer un vocal Instagram.",
+                action: .settings
+            )
             decisionHandler(.deny)
         } else {
-            microphoneDenied = false
             decisionHandler(.prompt)
         }
     }
@@ -447,13 +479,13 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { record(error) }
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { record(error) }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        notice = "La page s’est arrêtée. Utilise Recharger pour réessayer."
+        notice = BrowserNotice(message: "La page s’est arrêtée.", action: .retry)
     }
     private func record(_ error: Error) {
         let failure = error as NSError
         guard !(failure.domain == NSURLErrorDomain && failure.code == NSURLErrorCancelled),
               !(failure.domain == WKError.errorDomain && failure.code == 102) else { return }
-        notice = "La page n’a pas pu se charger. Vérifie ta connexion puis réessaie."
+        notice = BrowserNotice(message: "La page n’a pas pu se charger. Vérifie ta connexion.", action: .retry)
     }
 }
 
@@ -484,10 +516,6 @@ private final class ReelPanGuard: NSObject, UIGestureRecognizerDelegate {
         guard let owner, owner.canWatchReelPan else { return false }
         owner.prepareNativePan(at: touch.location(in: owner.webView))
         return true
-    }
-    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        let value = recognizer.translation(in: recognizer.view)
-        return abs(value.y) > abs(value.x) * 1.3
     }
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                            shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool { true }

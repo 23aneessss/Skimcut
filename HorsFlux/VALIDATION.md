@@ -1,5 +1,12 @@
 # Validation du 23 novembre 2026
 
+## Navigateur compact et cadrage des Reels
+
+Hors Flux 0.2.4 retire la barre du bas et le bandeau après retour. Le chevron s’affiche dans les pages de détail et le glissement depuis le bord gauche permet de quitter l’accueil. Les problèmes de connexion conservent leurs actions de récupération sans déplacer le contenu web.
+
+Le test WebKit reproduit une commande qui dépasse à droite d’un lecteur trop large. La commande reste dans le cadre après la correction. Le simulateur affiche aussi l’accueil Instagram connecté sans barre Hors Flux et un Reel public dont les commandes restent visibles. Le cas exact de la capture sur iPhone reste à confirmer sur cet appareil. La suite de 45 tests couvre notamment le cadrage, le Retour, le geste depuis le bord gauche et le blocage des Reels. [Rapport de tests](../validation/browser-layout-0.2.4.json).
+
+
 ## Correctif du défilement Instagram — 0.2.3 build 5
 
 Deux cas reproduits sur l’ancienne version échappaient au garde. Quand le site remplaçait l’URL du deuxième Reel dans la même image, la vérification différée pouvait manquer le nouvel identifiant. Quand un lecteur réutilisait la même vidéo sans fournir de liens pour ses cartes, son déplacement pouvait passer inaperçu. Le garde contrôle désormais l’identifiant au moment du changement d’historique et verrouille le défilement vertical de la piste identifiée. Il garde une surveillance des déplacements programmés.

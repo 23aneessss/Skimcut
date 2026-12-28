@@ -5,7 +5,8 @@ struct HorsFluxApp: App {
     var body: some Scene {
         WindowGroup {
             #if DEBUG
-            if ProcessInfo.processInfo.arguments.contains("--hf-reel-fixture") {
+            let arguments = ProcessInfo.processInfo.arguments
+            if arguments.contains("--hf-reel-fixture") && !arguments.contains("--hf-start-on-launcher") {
                 NavigationStack { BrowserScreen(platform: .instagram) }
             } else { HomeView() }
             #else
@@ -44,7 +45,7 @@ struct HomeView: View {
                 Section("Navigation choisie") {
                     Text("Retrouve l’accueil Instagram, tes messages et les vidéos YouTube habituelles. Les boutons Reels et Shorts sont masqués.")
                     Text("Un Reel choisi à la fois : au passage au suivant, retour à ta page précédente. Les Stories restent normales. Les Shorts YouTube sont entièrement bloqués.")
-                    Text("Connecte-toi sur les pages officielles. Le nom Hors Flux est provisoire.")
+                    Text("Depuis l’accueil d’un réseau, glisse depuis le bord gauche pour revenir ici.")
                 }
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -81,81 +82,67 @@ struct BrowserScreen: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            if let notice = controller.notice {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(alignment: .top, spacing: 8) {
-                        Text(notice).font(.callout).frame(maxWidth: .infinity, alignment: .leading)
-                        Button { controller.notice = nil } label: {
-                            Image(systemName: "xmark").frame(minWidth: 44, minHeight: 44)
-                        }
-                        .accessibilityLabel("Fermer le message")
-                    }
-                    if let external = controller.externalURL {
-                        Button("Ouvrir Safari") { openURL(external) }
-                    }
-                    if controller.microphoneDenied {
-                        Button("Réglages du microphone") {
-                            if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-                        }
-                    }
-                }
-                .padding(.horizontal, 12).padding(.vertical, 6)
-                .background(Color(uiColor: .secondarySystemBackground))
-            }
-            ZStack {
-                BrowserView(controller: controller)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                if controller.reelBlocked { reelBlocker }
-            }
+        ZStack {
+            BrowserView(controller: controller)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .allowsHitTesting(!controller.reelBlocked)
+                .accessibilityHidden(controller.reelBlocked)
+                .accessibilityAction(named: Text("Revenir")) { controller.goBack() }
+
+            if controller.reelBlocked { reelBlocker }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if !keyboardVisible {
-                VStack(spacing: 0) {
-                    Divider()
-                    HStack(spacing: 8) {
-                        browserButton("Réseaux", icon: "square.grid.2x2") { dismiss() }
-                        Spacer(minLength: 0)
-                        browserButton("Page précédente", icon: "chevron.left") { controller.webView.goBack() }
-                            .disabled(!controller.canGoBack)
-                        Spacer(minLength: 0)
-                        browserButton("Accueil du réseau", icon: "house") { controller.open(controller.platform.home) }
-                        Spacer(minLength: 0)
-                        browserButton("Recharger", icon: "arrow.clockwise") { controller.reload() }
-                        Spacer(minLength: 0)
-                        Menu {
-                            Text(controller.reelProtectionActive ? "Protection d’un Reel active" : "En attente d’un Reel choisi")
-                            Button("Copier l’état de la protection") { controller.copyReelDiagnostics() }
-                        } label: {
-                            Image(systemName: controller.reelProtectionActive ? "shield.lefthalf.filled" : "shield")
-                                .frame(minWidth: 44, minHeight: 44)
-                        }
-                        .accessibilityLabel("Protection Reel")
-                        .accessibilityValue(controller.reelProtectionActive ? "Active" : "En attente")
-                        .accessibilityIdentifier("reel-protection")
-                    }
-                    .padding(.horizontal, 12)
-                    .background(Color(uiColor: .secondarySystemBackground))
+        .overlay(alignment: .topLeading) {
+            if controller.showsBackButton && !keyboardVisible && !controller.reelBlocked {
+                Button { controller.goBack() } label: {
+                    Image(systemName: "chevron.backward")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Color(uiColor: .label))
+                        .frame(width: 32, height: 32)
+                        .background(Color(uiColor: .secondarySystemBackground), in: Circle())
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Revenir")
+                .accessibilityIdentifier("browser-back")
+                .padding(.leading, 4)
+                .padding(.top, 2)
             }
         }
         .toolbar(.hidden, for: .navigationBar, .bottomBar)
         .navigationBarBackButtonHidden(true)
+        .onAppear { controller.onExit = { [dismiss] in dismiss() } }
+        .onDisappear { controller.onExit = nil }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardVisible = true }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardVisible = false }
+        .alert("Hors Flux", isPresented: showsNotice, presenting: controller.notice) { notice in
+            switch notice.action {
+            case .retry: Button("Réessayer") { controller.reload() }
+            case .safari(let url): Button("Ouvrir Safari") { openURL(url) }
+            case .settings:
+                Button("Ouvrir les réglages") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                }
+            case nil: EmptyView()
+            }
+            Button("Fermer", role: .cancel) {}
+        } message: { notice in
+            Text(notice.message)
+        }
+    }
+
+    private var showsNotice: Binding<Bool> {
+        Binding(get: { controller.notice != nil }, set: { if !$0 { controller.notice = nil } })
     }
 
     private var reelBlocker: some View {
         GeometryReader { geometry in
             ScrollView {
                 VStack(spacing: 16) {
-                    Image(systemName: "hand.raised").font(.largeTitle).accessibilityHidden(true)
                     Text("Un seul Reel à la fois").font(.title2.weight(.semibold))
                         .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
-                    Text("Retour à la page où tu avais choisi ce Reel…")
-                        .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                    Button("Revenir maintenant") { controller.returnToReelOrigin() }
+                    Button("Revenir") { controller.returnToReelOrigin() }
                         .buttonStyle(.borderedProminent).controlSize(.large)
                 }
                 .frame(maxWidth: .infinity, minHeight: max(0, geometry.size.height - 48))
@@ -166,8 +153,4 @@ struct BrowserScreen: View {
         }
     }
 
-    private func browserButton(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Image(systemName: icon).frame(minWidth: 44, minHeight: 44) }
-            .accessibilityLabel(title)
-    }
 }

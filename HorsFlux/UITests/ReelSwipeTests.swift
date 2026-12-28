@@ -15,10 +15,7 @@ final class ReelSwipeTests: XCTestCase {
 
     func testReaderWithoutPermalinkOrRouteActivatesAndBlocksAdvance() {
         let app = openFixture(extraFlags: ["--hf-opaque-reader"])
-        let shield = app.buttons["reel-protection"].firstMatch
-        let active = NSPredicate(format: "value == %@", "Active")
-        expectation(for: active, evaluatedWith: shield)
-        waitForExpectations(timeout: 5)
+        XCTAssertTrue(app.buttons["browser-back"].firstMatch.waitForExistence(timeout: 5))
         app.webViews.buttons["Avancer sans changer URL"].firstMatch.tap()
         XCTAssertTrue(app.webViews.staticTexts["Page d’origine"].firstMatch.waitForExistence(timeout: 5))
     }
@@ -29,6 +26,32 @@ final class ReelSwipeTests: XCTestCase {
         let start = surface.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -180)))
         XCTAssertTrue(app.webViews.staticTexts["Page d’origine"].firstMatch.waitForExistence(timeout: 5))
+    }
+
+    func testCompactBackReturnsToAnUnobstructedHome() {
+        let app = openFixture()
+        let back = app.buttons["browser-back"].firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        back.tap()
+        XCTAssertTrue(app.webViews.staticTexts["Page d’origine"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(back.exists)
+        XCTAssertFalse(app.buttons["Réseaux"].exists)
+        XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Tu es revenu")).firstMatch.exists)
+    }
+
+    func testEdgeSwipeFromNetworkHomeReturnsToLauncher() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--hf-reel-fixture", "--hf-start-on-launcher"]
+        app.launch()
+        let instagram = app.buttons["Instagram"].firstMatch
+        XCTAssertTrue(instagram.waitForExistence(timeout: 5))
+        instagram.tap()
+        XCTAssertTrue(app.webViews.staticTexts["Page d’origine"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["browser-back"].firstMatch.exists)
+
+        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.035, dy: 0.45))
+        edge.press(forDuration: 0.08, thenDragTo: edge.withOffset(CGVector(dx: 190, dy: 0)))
+        XCTAssertTrue(instagram.waitForExistence(timeout: 5))
     }
 
     func testNativeSwipeOnPortalReaderReturnsToOrigin() {
@@ -48,7 +71,7 @@ final class ReelSwipeTests: XCTestCase {
 
     func testTouchEndEntryWithoutClickOrURLChangeIsProtected() {
         let app = openFixture(touchEndOnly: true)
-        XCTAssertEqual(app.buttons["reel-protection"].firstMatch.value as? String, "Active")
+        XCTAssertTrue(app.buttons["browser-back"].firstMatch.waitForExistence(timeout: 5))
         let surface = app.webViews.staticTexts["Glisser ici pour changer de Reel"].firstMatch
         let start = surface.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: 0, dy: 75))
         start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -180)))
@@ -80,7 +103,7 @@ final class ReelSwipeTests: XCTestCase {
         XCTAssertTrue(like.waitForExistence(timeout: 10))
         like.tap()
         XCTAssertTrue(app.webViews.staticTexts["Page d’origine"].firstMatch.exists)
-        XCTAssertEqual(app.buttons["reel-protection"].firstMatch.value as? String, "En attente")
+        XCTAssertFalse(app.buttons["browser-back"].firstMatch.exists)
     }
 
     func testNativeURLObservationBlocksHistoryChangeWithoutScriptNotification() {

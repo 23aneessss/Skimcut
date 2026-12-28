@@ -424,6 +424,25 @@ final class WebKitFilterTests: XCTestCase {
         try await waitFor("Boolean(document.getElementById('horsflux-single-reel-block'))", in: web)
     }
 
+    func testReelControlsFitWithinNarrowClippedPlayer() async throws {
+        let web = try await load(platform: .instagram, path: "/reel/first/", selectedReelID: "first", html: """
+            <html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+            <body style="margin:0"><main id="panel" style="width:85vw;overflow:hidden">
+            <div id="track" style="width:110vw;height:80vh;overflow-y:scroll;scroll-snap-type:y mandatory">
+            <div style="height:80vh;scroll-snap-align:start;width:110vw;position:relative">
+            <div style="width:110vw;position:relative">
+            <video style="height:65vh;width:100%"></video>
+            <button id="action" style="position:absolute;top:20px;right:4px">J’aime</button>
+            </div></div><div style="height:80vh;scroll-snap-align:start"></div>
+            </div></main></body></html>
+            """)
+        try await waitFor("document.documentElement.dataset.horsfluxReel === 'active'", in: web)
+        try await waitFor("""
+            document.querySelector('#action').getBoundingClientRect().right <=
+            document.querySelector('#panel').getBoundingClientRect().right
+            """, in: web)
+    }
+
     private let opaqueReaderHTML = """
         <html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head>
         <body style="margin:0"><div style="height:90vh;overflow-y:scroll;scroll-snap-type:y mandatory">

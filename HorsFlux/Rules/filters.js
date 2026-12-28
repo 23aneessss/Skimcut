@@ -183,11 +183,18 @@
         }, true);
     }
     document.addEventListener("DOMContentLoaded", () => {
-        if (!document.querySelector('meta[name="viewport"]')) {
-            const viewport = document.createElement("meta");
-            viewport.name = "viewport";
-            viewport.content = "width=device-width, initial-scale=1.0";
-            document.head?.append(viewport);
+        const viewport = document.querySelector('meta[name="viewport"]');
+        if (!viewport) {
+            const mobileViewport = document.createElement("meta");
+            mobileViewport.name = "viewport";
+            mobileViewport.content = "width=device-width, initial-scale=1.0";
+            document.head?.append(mobileViewport);
+        } else if (platform === "instagram" && !isAuthentication()) {
+            const values = viewport.content.split(",").map(value => value.trim());
+            if (!values.some(value => /^width\s*=\s*device-width$/i.test(value))) {
+                const otherValues = values.filter(value => value && !/^(width|initial-scale)\s*=/i.test(value));
+                viewport.content = ["width=device-width", "initial-scale=1.0", ...otherValues].join(", ");
+            }
         }
     }, { once: true });
     watchRoutes();

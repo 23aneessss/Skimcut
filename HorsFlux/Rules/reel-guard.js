@@ -55,11 +55,10 @@
             screen.setAttribute("role","alert"); screen.setAttribute("aria-live","assertive");
             screen.style.cssText="position:fixed;inset:0;z-index:2147483647;box-sizing:border-box;display:grid;place-content:center;gap:16px;padding:24px;color-scheme:light dark;background:Canvas;color:CanvasText;font:1.1rem system-ui;text-align:center";
             const title=document.createElement("h2"); title.textContent="Un seul Reel à la fois";
-            const text=document.createElement("p"); text.textContent="Retour à la page où tu avais choisi ce Reel…";
             const back=document.createElement("button"); back.textContent="Revenir maintenant";
             back.style.cssText="min-height:44px;padding:12px 20px;font:inherit";
             back.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();native("return")});
-            screen.append(title,text,back); document.body.append(screen);
+            screen.append(title,back); document.body.append(screen);
         }
         native("block");
     }
@@ -145,8 +144,21 @@
         }
         track.setAttribute('data-horsflux-reel-track', '');
         trackLock = document.createElement('style');
-        trackLock.textContent =
-            '[data-horsflux-reel-track] { overflow-y: hidden !important; overscroll-behavior-y: contain; }';
+        trackLock.textContent = `
+            [data-horsflux-reel-track] {
+                overflow-y: hidden !important;
+                overscroll-behavior-y: contain;
+                max-block-size: 100dvh !important;
+            }
+            [data-horsflux-reel-track],
+            [data-horsflux-reel-track] > *,
+            [data-horsflux-reel-track] :is(div, article, section):has(video),
+            [data-horsflux-reel-track] video {
+                min-inline-size: 0 !important;
+                max-inline-size: 100% !important;
+                box-sizing: border-box;
+            }
+        `;
         document.head.append(trackLock);
     }
     function videoIdentity(video) {

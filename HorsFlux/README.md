@@ -11,13 +11,13 @@ Un second défaut a été observé pendant l’essai d’une vidéo publique : I
 Les fixtures supplémentaires reproduisent une entrée par bouton, sans permalien, sans rôle de dialogue et sans changement d’URL. Elles utilisent toujours un store non persistant. Les observations réelles consignées ici portent uniquement sur la structure du lecteur et l’état du garde : aucune conversation, aucun cookie ni identifiant personnel n’a été exporté. Aucun message envoyé. Cette validation historique concernait la version 0.2.2. Les résultats de la 0.2.3 figurent dans le journal de validation. L’implémentation exacte de SocialLite iOS reste non vérifiée.
 
 
-Prototype personnel iPhone indépendant, SwiftUI et WebKit, minimum iOS 17. Version actuelle : **0.2.3, build 5**. Le nom et la planche visuelle restent des propositions.
+Prototype personnel iPhone indépendant, SwiftUI et WebKit, minimum iOS 17. Version actuelle : **0.2.4, build 6**. Le nom et la planche visuelle restent des propositions.
 
 ## Comportement actuel
 
 - **Instagram** conserve son accueil, ses messages et ses Stories normales. Un Reel identifié et choisi explicitement depuis un lien ou une carte peut être ouvert seul. Le garde détecte le passage à un autre identifiant, les gestes verticaux du lecteur, ses commandes suivant/précédent et certains changements de média sans changement d’URL. Il interrompt le lecteur, affiche « Un seul Reel à la fois » et revient automatiquement à la page d’origine après 1,2 seconde, avec un bouton de retour immédiat. Les commentaires et carrousels horizontaux gardent leur défilement.
 - **YouTube** conserve l’accueil et les vidéos habituelles. Les entrées et rayons Shorts ciblés sont masqués ; toutes les routes `/shorts`, y compris les liens vers un clip partagé, sont bloquées. L’ancienne conversion vers `/watch` a été supprimée.
-- **Navigateur compact** : la barre supérieure portant le nom du réseau a été retirée. Une seule rangée de quatre commandes natives reste en bas, avec des cibles de 44 points. Elle se masque pendant la saisie ; la page conserve la gestion normale du clavier et des zones sûres iOS.
+- **Navigateur compact.** Un chevron permet de revenir depuis les sous-pages. Sur l’accueil d’un réseau, glisser vers la droite depuis le bord gauche ramène à la liste des réseaux. Le contenu occupe la zone disponible et le lecteur Instagram s’adapte à la largeur de son conteneur. Après un blocage, le retour à la page précédente se fait sans bandeau.
 - **Vocaux Instagram** : déclaration de l’usage du microphone et gestion des demandes WebKit ajoutées. Seul le microphone demandé par la page Instagram principale sur une route de messages peut afficher une demande d’autorisation. Aucun accord automatique. Si iOS a refusé l’accès, un message propose les réglages. L’enregistrement et l’envoi réels restent à vérifier avec un compte.
 - **Snapchat** est conservé dans le code mais retiré du lanceur pour ce travail centré sur Instagram et YouTube. Notre essai de sa connexion a échoué ; son mécanisme dans SocialLite sur iOS reste non vérifié. Il ne faut pas en déduire une impossibilité générale sur iPhone.
 
