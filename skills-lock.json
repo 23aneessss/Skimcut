@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "logo-design": {
+      "commit": "734090317a2155c5bf1ae8bd4cc85c6848a0128f",
+      "computedHash": "abf1c1ff0da6d07324d614aea239ee10637d874ba67ec57527da86d3c7f5fa61",
+      "skillPath": "skills/logo-design/SKILL.md",
+      "source": "GreyCatVP/logo-design-skill",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

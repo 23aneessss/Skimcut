@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1056 415" role="img" aria-label="Comparaison des angles de l’icône Skimcut">
+<title>Skimcut — avant et après</title>
+<rect width="1056" height="415" fill="#F5F3ED"/>
+<path d="M528 107V355" stroke="#D8D3CE"/>
+<text x="38" y="58" font-family="Arial,sans-serif" font-size="26" font-weight="700" fill="#1B1536">Avant</text>
+<text x="562" y="58" font-family="Arial,sans-serif" font-size="26" font-weight="700" fill="#1B1536">Angles arrondis</text>
+<defs>
+<clipPath id="icon-0"><rect x="38" y="109" width="198" height="198" rx="44"/></clipPath>
+<clipPath id="detail-0"><rect x="259" y="109" width="235" height="198" rx="18"/></clipPath>
+</defs>
+<g clip-path="url(#icon-0)"><svg x="38" y="109" width="198" height="198" viewBox="0 0 256 256"><rect width="256" height="256" fill="#3325B8"/><path fill="#DFFF52" d="M93 59h46c38 0 62 23 62 57v12l-28 28v23c-13 13-30 20-51 20h-10c-35 0-57-20-57-55v-42c0-27 14-43 38-43Z"/><rect fill="#1B1536" x="95" y="106" width="17" height="29" rx="8.5"/><rect fill="#1B1536" x="132" y="116" width="28" height="15" rx="7.5" transform="rotate(-15 146 123.5)"/></svg></g>
+<g clip-path="url(#detail-0)"><svg x="259" y="109" width="235" height="198" viewBox="125 103 90 83" preserveAspectRatio="xMidYMid slice"><rect width="256" height="256" fill="#3325B8"/><path fill="#DFFF52" d="M93 59h46c38 0 62 23 62 57v12l-28 28v23c-13 13-30 20-51 20h-10c-35 0-57-20-57-55v-42c0-27 14-43 38-43Z"/><rect fill="#1B1536" x="95" y="106" width="17" height="29" rx="8.5"/><rect fill="#1B1536" x="132" y="116" width="28" height="15" rx="7.5" transform="rotate(-15 146 123.5)"/></svg></g>
+<text x="38" y="345" font-family="Arial,sans-serif" font-size="15" fill="#625D71">Icône</text>
+<text x="259" y="345" font-family="Arial,sans-serif" font-size="15" fill="#625D71">Détail de l’encoche</text>
+<defs>
+<clipPath id="icon-1"><rect x="562" y="109" width="198" height="198" rx="44"/></clipPath>
+<clipPath id="detail-1"><rect x="783" y="109" width="235" height="198" rx="18"/></clipPath>
+</defs>
+<g clip-path="url(#icon-1)"><svg x="562" y="109" width="198" height="198" viewBox="0 0 256 256"><rect width="256" height="256" fill="#3325B8"/><path fill="#DFFF52" d="M93 59h46c38 0 62 23 62 57v3q0 9-6 15l-14 14q-8 8-8 18v5q0 8-6 13c-12 10-28 15-45 15h-10c-35 0-57-20-57-55v-42c0-27 14-43 38-43Z"/><rect fill="#1B1536" x="95" y="106" width="17" height="29" rx="8.5"/><rect fill="#1B1536" x="132" y="116" width="28" height="15" rx="7.5" transform="rotate(-15 146 123.5)"/></svg></g>
+<g clip-path="url(#detail-1)"><svg x="783" y="109" width="235" height="198" viewBox="125 103 90 83" preserveAspectRatio="xMidYMid slice"><rect width="256" height="256" fill="#3325B8"/><path fill="#DFFF52" d="M93 59h46c38 0 62 23 62 57v3q0 9-6 15l-14 14q-8 8-8 18v5q0 8-6 13c-12 10-28 15-45 15h-10c-35 0-57-20-57-55v-42c0-27 14-43 38-43Z"/><rect fill="#1B1536" x="95" y="106" width="17" height="29" rx="8.5"/><rect fill="#1B1536" x="132" y="116" width="28" height="15" rx="7.5" transform="rotate(-15 146 123.5)"/></svg></g>
+<text x="562" y="345" font-family="Arial,sans-serif" font-size="15" fill="#625D71">Icône</text>
+<text x="783" y="345" font-family="Arial,sans-serif" font-size="15" fill="#625D71">Détail de l’encoche</text>
+</svg>

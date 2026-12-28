@@ -14,7 +14,7 @@ Navigateur SwiftUI/WebKit local, sans abonnement ni backend, développé indépe
 
 ## Brand Personality
 
-Le nom « Hors Flux » et la planche visuelle sont des propositions non approuvées. Conserver l’apparence native utilitaire du prototype et une rédaction française claire. Ne pas transformer une correction fonctionnelle en refonte de marque.
+Le nom Skimcut et la mascotte Encoche ont été retenus. Le bleu indigo et le vert citron font partie de l’identité. Le nom et l’icône sont intégrés. L’adaptation des écrans et les animations sont prévues pour une étape distincte.
 
 ## Anti-references
 
@@ -32,4 +32,4 @@ Le nom « Hors Flux » et la planche visuelle sont des propositions non approuv�
 
 Le handoff demande VoiceOver, Dynamic Type, modes clair/sombre et Reduce Motion. Utiliser les composants et couleurs sémantiques iOS, des cibles tactiles d’au moins 44 points et une disposition adaptée au clavier et à la rotation. Le blocage d’un changement de Reel ne doit pas intercepter le défilement des commentaires, les petits mouvements de doigt ou les carrousels horizontaux.
 
-Sources locales : CONTEXT-HANDOFF.md, HorsFlux/README.md, sociallite-ios-build-plan.md et les choix utilisateur confirmés dans le chat.
+Sources locales : CONTEXT-HANDOFF.md, Skimcut/README.md, sociallite-ios-build-plan.md et les choix utilisateur confirmés dans le chat.

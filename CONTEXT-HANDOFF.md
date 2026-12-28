@@ -1,4 +1,4 @@
-# Hors Flux — complete project handoff
+# Skimcut — complete project handoff
 
 ## Diagnostic du 29 novembre — lecteur Instagram sans changement d’URL
 
@@ -13,7 +13,7 @@ Les fixtures supplémentaires reproduisent une entrée par bouton, sans permalie
 
 ## Déploiement demandé le 29 novembre — version 0.2 sur l’iPhone
 
-La version actuelle 0.2.0/build 2 a été recompilée, signée, installée sans désinstallation et lancée avec succès sur l’iPhone 12 Pro Max, sous `personal.horsflux.pbfncnvlal`. Le processus actif et la déclaration du microphone ont été confirmés. Le profil Xcode utilisé expire le 30 novembre à 14 h 06, heure d’Alger. Le produit est dans `/tmp/horsflux-v02-device-build/Build/Products/Debug-iphoneos/HorsFlux.app`. Aucun essai de compte, envoi de vocal ou nouvelle suite de tests n’a été effectué. Les validations fonctionnelles sur site connecté restent ouvertes. Les mentions suivantes d’absence d’installation décrivent l’état du 27 novembre avant ce déploiement.
+La version actuelle 0.2.0/build 2 a été recompilée, signée, installée sans désinstallation et lancée avec succès sur l’iPhone 12 Pro Max, sous de l’installation d’origine. Le processus actif et la déclaration du microphone ont été confirmés. Le profil Xcode utilisé expire le 30 novembre à 14 h 06, heure d’Alger. Le produit est dans un dossier de build local. Aucun essai de compte, envoi de vocal ou nouvelle suite de tests n’a été effectué. Les validations fonctionnelles sur site connecté restent ouvertes. Les mentions suivantes d’absence d’installation décrivent l’état du 27 novembre avant ce déploiement.
 
 ## Version 0.2 du 27 novembre — un Reel choisi, aucun Short, navigateur compact
 
@@ -37,21 +37,21 @@ Snapchat est maintenant marqué « Connexion indisponible sur iPhone ». Son ent
 
 L’utilisateur a demandé d’arrêter les essais en cours et de travailler sur Snapchat. Il a choisi explicitement **« uniquement les conversations »**. L’énumération des plateformes, le lanceur et les filtres incluent maintenant Snapchat, avec une indication expérimentale. Le point d’entrée est `https://www.snapchat.com/web/`, avec authentification sur le domaine exact `accounts.snapchat.com`. Les filtres sont désormais sélectionnés explicitement par plateforme, au lieu de traiter tout service non Instagram comme YouTube. Les routes et entrées Spotlight, Stories, Discover, Lenses et Map sont couvertes par une première politique de blocage et un écran de retour vers les conversations pour les transitions internes.
 
-L’utilisateur a ensuite explicitement demandé de recompiler sur son téléphone. La version incluant Snapchat a été compilée, signée, installée et lancée avec succès sur l’iPhone 12 Pro Max le 25 novembre, sous le même identifiant `personal.horsflux.pbfncnvlal`, sans désinstallation. Le processus de l’app a été confirmé après lancement. Le produit signé est dans `/tmp/horsflux-current-device-build/Build/Products/Debug-iphoneos/HorsFlux.app`.
+L’utilisateur a ensuite explicitement demandé de recompiler sur son téléphone. La version incluant Snapchat a été compilée, signée, installée et lancée avec succès sur l’iPhone 12 Pro Max le 25 novembre, sous le même identifiant de l’installation d’origine, sans désinstallation. Le processus de l’app a été confirmé après lancement. Le produit signé est dans un dossier de build local.
 
 Aucun test automatisé, essai connecté ni création de compte n’a été exécuté pour l’ajout Snapchat. Ne pas annoncer Snapchat comme fonctionnel ni reprendre les essais sans une nouvelle demande. Les quatorze tests du 23 novembre concernent le code précédent. La connexion Snapchat dans WKWebView, ses variantes DOM et les appels/captures ne sont pas vérifiés ; aucun support natif de ces médias n’a été ajouté. Les éléments ci-dessous restent l’historique antérieur.
 
 ## Reprise du 23 novembre 2026 — état actuel
 
-**Contrainte actuelle de test : simulateur iOS sur macOS uniquement.** L’utilisateur a explicitement demandé d’arrêter toute détection/recherche de son iPhone. Ne plus rechercher, connecter ou installer sur un appareil physique sans nouvelle demande explicite. La V1 compilée et ses 14 tests réussis sont disponibles dans le simulateur « Hors Flux Test ».
+**Contrainte actuelle de test : simulateur iOS sur macOS uniquement.** L’utilisateur a explicitement demandé d’arrêter toute détection/recherche de son iPhone. Ne plus rechercher, connecter ou installer sur un appareil physique sans nouvelle demande explicite. La V1 compilée et ses 14 tests réussis sont disponibles dans le simulateur « Skimcut Test ».
 
-**Correction produit V1 demandée après essai sur iPhone :** l’utilisateur souhaite conserver les accueils ordinaires Instagram et YouTube et commencer par supprimer les entrées Reels/Shorts. Les modes messages seuls et recherche seule du prototype ne correspondent pas à cette V1. Le code ouvre désormais Instagram sur `/`, conserve l’accueil YouTube, retire les deux interrupteurs de filtrage des accueils et ignore leurs anciennes valeurs stockées. Les règles Reels/Shorts et le store WebKit persistant sont conservés. Le masquage Instagram couvre aussi les liens de découverte hors des balises de navigation. La V1 passe 14 tests ; son accueil YouTube a été vérifié sur site réel avec des vidéos visibles et sans bouton Shorts. La version signée est prête dans `/tmp/horsflux-v1-device-build/Build/Products/Debug-iphoneos/HorsFlux.app`, sous le même identifiant physique `personal.horsflux.pbfncnvlal` pour mettre à jour sans désinstallation. Les paragraphes suivants retracent les étapes précédentes.
+**Correction produit V1 demandée après essai sur iPhone :** l’utilisateur souhaite conserver les accueils ordinaires Instagram et YouTube et commencer par supprimer les entrées Reels/Shorts. Les modes messages seuls et recherche seule du prototype ne correspondent pas à cette V1. Le code ouvre désormais Instagram sur `/`, conserve l’accueil YouTube, retire les deux interrupteurs de filtrage des accueils et ignore leurs anciennes valeurs stockées. Les règles Reels/Shorts et le store WebKit persistant sont conservés. Le masquage Instagram couvre aussi les liens de découverte hors des balises de navigation. La V1 passe 14 tests ; son accueil YouTube a été vérifié sur site réel avec des vidéos visibles et sans bouton Shorts. La version signée est prête dans un dossier de build local, sous le même identifiant physique de l’installation d’origine pour mettre à jour sans désinstallation. Les paragraphes suivants retracent les étapes précédentes.
 
-Le projet actif est maintenant dans `/Users/mac/Desktop/CODE/Mobile/Anti-Scroll/HorsFlux`. Le dossier de l’ancien espace de travail a été copié avec ses documents voisins ; les originaux sont conservés. Les sections datées du 22 novembre ci-dessous restent l’historique de départ.
+Le projet actif est maintenant dans `/Users/mac/Desktop/CODE/Mobile/Anti-Scroll/Skimcut`. Le dossier de l’ancien espace de travail a été copié avec ses documents voisins ; les originaux sont conservés. Les sections datées du 22 novembre ci-dessous restent l’historique de départ.
 
 Deux défauts ont été reproduits sur YouTube mobile dans notre WKWebView : l’onglet actuel utilise `.pivot-shorts` sans les attributs attendus, et les rayons de résultats utilisent `grid-shelf-view-model`. Deux sélecteurs CSS ciblés ont été ajoutés. Les treize tests passent, dont les sept d’origine. La recherche, la lecture publique, l’ouverture des commentaires, Retour, Recharger, les liens Shorts et les nouvelles fenêtres ont fait l’objet de contrôles sur site réel. Instagram atteint sa page officielle de connexion. Une version signée a ensuite été installée et lancée sur l’iPhone 12 Pro Max sous iOS 26.6.1 après approbation du profil développeur par l’utilisateur. Aucune connexion à un réseau social n’a été effectuée par l’agent.
 
-Lire le [journal de validation actuel](HorsFlux/VALIDATION.md) et le [README actualisé](HorsFlux/README.md) pour les résultats précis et leurs limites. Les Reels Instagram restent tous bloqués. L’implémentation exacte de SocialLite sur iOS reste non vérifiée ; le nom et la planche visuelle restent provisoires.
+Lire le [journal de validation actuel](Skimcut/VALIDATION.md) et le [README actualisé](Skimcut/README.md) pour les résultats précis et leurs limites. Les Reels Instagram restent tous bloqués. L’implémentation exacte de SocialLite sur iOS reste non vérifiée ; le nom et la planche visuelle restent provisoires.
 
 Prepared November 22, 2026. This document transfers the research, decisions, prototype and outstanding work from the original chat to a new Codex project.
 
@@ -73,8 +73,8 @@ The user has used both French and English, with the substantive latest discussio
 2. The core personal app uses SwiftUI, WebKit, original JavaScript/CSS filters and local settings. There is no custom backend or subscription in the prototype.
 3. Start with Instagram and YouTube. Other platforms and advanced controls are later milestones.
 4. Native official-app shielding is a separate capability from filtering websites inside our app. Its Apple entitlements and account requirements remain a separate workstream.
-5. The proposed name is **Hors Flux**. The user requested a name but has not explicitly approved this choice. Commercial name availability was not established.
-6. The proposed visual board is also unapproved. The technical prototype currently uses standard native SwiftUI components and does not implement the board.
+5. The chosen name is **Skimcut**. Commercial name availability was not established.
+6. The user chose the blue and green mascot as the app icon. The native screens and animations remain a later step.
 7. The initial prototype uses strict blocking for Instagram Reel routes, including Reel links received through DMs. Allowing one selected Reel while preventing the next is planned, not implemented.
 8. Earlier documents briefly required direct iOS verification before coding. The assistant revised that sequencing on November 22 in response to the request for an immediate practical solution. The current build plan and agent guide were updated accordingly. This does not establish that the original exact-clone requirement has been met.
 
@@ -146,11 +146,11 @@ Native shields and scheduled unlocking require appropriate Apple capabilities an
 
 ## Existing implementation
 
-The `HorsFlux/` directory contains a generated Xcode project, its XcodeGen specification, source code, tests, README and local AGENTS.md.
+The `Skimcut/` directory contains a generated Xcode project, its XcodeGen specification, source code, tests, README and local AGENTS.md.
 
 | File | Responsibility |
 | --- | --- |
-| `Sources/HorsFluxApp.swift` | SwiftUI launcher, local AppStorage switches, browser screen, recovery notice and Back/Home/Reload controls. |
+| `Sources/SkimcutApp.swift` | SwiftUI launcher, local AppStorage switches, browser screen, recovery notice and Back/Home/Reload controls. |
 | `Sources/Platform.swift` | Platform hosts, initial URLs, filter settings and structural URL policy. |
 | `Sources/BrowserController.swift` | Persistent WKWebView, document-start injection, navigation and popup handling, external-link notice and errors. |
 | `Rules/filters.js` | Host-scoped CSS, login-route exclusion, same-document route handling and blocked-viewer UI. |
@@ -195,46 +195,42 @@ Allowing Picture in Picture in WebKit configuration does not prove that a partic
 
 The original workspace is `/Users/mac/Documents/Codex/2026-11-07/the`.
 
-The app source is under `outputs/HorsFlux`. A working Xcode project is already included, so XcodeGen is optional unless `project.yml` changes.
+The app source is under `outputs/Skimcut`. A working Xcode project is already included, so XcodeGen is optional unless `project.yml` changes.
 
 Observed tools were Xcode 26.5, XcodeGen at `/opt/homebrew/bin/xcodegen`, and an iOS 26.5 simulator runtime. A paired iPhone 12 Pro Max was detected earlier. Device availability, lock state and installed app versions must be checked when needed.
 
-The created simulator was named `Hors Flux Test`, with ID `0A35625A-DBA2-4FA2-85BB-0BBB36AA8621`. These are local convenience values, not portable assumptions.
+The created simulator was named `Skimcut Test`, with ID `0A35625A-DBA2-4FA2-85BB-0BBB36AA8621`. These are local convenience values, not portable assumptions.
 
 From the app directory, run the following with an available simulator destination.
 
 ```sh
-xcodebuild test -project HorsFlux.xcodeproj -scheme HorsFlux \
-  -destination 'platform=iOS Simulator,name=Hors Flux Test' \
+xcodebuild test -project Skimcut.xcodeproj -scheme Skimcut \
+  -destination 'platform=iOS Simulator,name=Skimcut Test' \
   CODE_SIGNING_ALLOWED=NO
 ```
 
-For a physical device, select the user's Personal Team, choose a unique bundle ID instead of `personal.horsflux.app`, and let the user perform Apple sign-in and device confirmations. Free provisioning normally expires after seven days. No developer membership, signing identity or privileged capability has been established for this project.
+For a physical device, select the user's Personal Team, choose a unique bundle ID for a fresh installation, and let the user perform Apple sign-in and device confirmations. Free provisioning normally expires after seven days. No developer membership, signing identity or privileged capability has been established for this project.
 
-The original build artifacts and test log are in `work/horsflux-build`, `work/horsflux-tests.xcresult` and `work/horsflux-build.log`. REA data is in `work/sociallite-analysis` and `work/sociallite-ios-analysis`. These directories are not in the portable kit. The original files remain available on the same Mac. Avoid copying the APK, decompiled vendor code or tool caches into the app repository.
+The original build artifacts and test log are in `work/skimcut-build`, `work/skimcut-tests.xcresult` and `work/skimcut-build.log`. REA data is in `work/sociallite-analysis` and `work/sociallite-ios-analysis`. These directories are not in the portable kit. The original files remain available on the same Mac. Avoid copying the APK, decompiled vendor code or tool caches into the app repository.
 
-## Visual proposal
+## Visual identity
 
-The working name is **Hors Flux**.
+The user chose **Skimcut** and the **Encoche** mascot. Build 8 integrates the name and app icon. The [identity board](branding/skimcut/identite.png) records the indigo and lime palette. The interface and animations are separate follow-up work. Updates on the existing simulator and iPhone retain their technical installation identifiers.
 
-The generated concept board uses ivory `#F4F1E8`, pine `#1C3B32`, terracotta `#B65B40` and sage `#69776E`. It explores an interrupted-feed icon, a serif wordmark, system iOS UI typography and understated launcher/settings screens.
-
-The board was generated with the built-in ImageGen tool. Its prompt is saved in `hors-flux-direction-visuelle.md`. The file is `hors-flux-direction-artistique.png`.
-
-The user has not approved the name or visual direction. The prototype has not implemented that design. Consider it an option to refine or confirm while continuing functional work. Check contrast, Dynamic Type, dark mode, VoiceOver and Reduce Motion during integration.
+Historical reports keep their original results. Project labels in this handoff and the report summaries use the current name.
 
 ## Documents to carry into the new project
 
 - `CONTEXT-HANDOFF.md` — this context transfer.
-- `HorsFlux/` — application, project, tests, local agent instructions and README.
-- `hors-flux-recherche-et-demarrage.md` — current French research and practical next steps.
-- `hors-flux-direction-visuelle.md` and PNG — proposed identity, palette and generation prompt.
+- `Skimcut/` — application, project, tests, local agent instructions and README.
+- `skimcut-recherche-et-demarrage.md` — current French research and practical next steps.
+- `skimcut-direction-visuelle.md` and PNG — selected identity and palette.
 - `sociallite-ios-evidence.md` — evidence levels, inventory and iOS investigation limits.
 - `sociallite-ios-build-plan.md` — larger architecture, milestones, platform restrictions and acceptance checks.
 - `sociallite-agent-guide.md` — general handoff, updated to permit independent implementation.
 - `sociallite-research.md` and `sociallite-ios-guide.md` — earlier research and setup context. Prefer the November 22 update where historical pricing or sequencing conflicts.
 
-Preserve the kit's layout when extracting it. The app folder stays next to the research documents so relative links in its README resolve. Read `HorsFlux/AGENTS.md` before editing code. It is the applicable local instruction file.
+Preserve the kit's layout when extracting it. The app folder stays next to the research documents so relative links in its README resolve. Read `Skimcut/AGENTS.md` before editing code. It is the applicable local instruction file.
 
 ## Recommended next work
 
@@ -243,7 +239,7 @@ Preserve the kit's layout when extracting it. The app folder stays next to the r
 3. Launch the app and inspect its actual UI and live public pages. Prioritize real Instagram login/inbox and YouTube search/playback, then blocked URLs and navigation. Account entry and device confirmations belong to the user.
 4. Fix observed navigation, login or filter failures with focused changes and relevant regression cases. Do not label every planned feature as delivered.
 5. Develop selected-clip viewing, preserving comments and blocking the next clip, after the strict baseline works.
-6. Confirm or refine the proposed name and visual direction and apply it to native screens. Keep branding independent from site rules.
+6. Apply the chosen visual direction to native screens in a later pass. Keep branding independent from site rules.
 7. Add the remaining personal controls and services in milestones. Keep Screen Time capabilities, family backend, push and AI explicitly tracked as separate unimplemented work.
 
 ## Boundaries to preserve

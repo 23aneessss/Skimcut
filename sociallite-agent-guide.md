@@ -6,7 +6,7 @@ Copy the instructions below into `AGENTS.md` in the future iOS repository. Keep 
 
 Build a personal iPhone app that independently reproduces verified SocialLite behavior. Read the [iOS evidence report](sociallite-ios-evidence.md) and [build plan](sociallite-ios-build-plan.md) before taking an implementation task.
 
-Updated November 22, 2026. The user authorized independent development without access to paid SocialLite screens. Start with the [Hors Flux prototype](HorsFlux/README.md), its local instructions and passing tests. The mechanism is proven for Android and remains unverified for the exact SocialLite iPhone release. Keep that research open, but proceed with our own public WebKit implementation and tests. Do not claim exact SocialLite iOS implementation parity.
+Updated November 22, 2026. The user authorized independent development without access to paid SocialLite screens. Start with the [Skimcut prototype](Skimcut/README.md), its local instructions and passing tests. The mechanism is proven for Android and remains unverified for the exact SocialLite iPhone release. Keep that research open, but proceed with our own public WebKit implementation and tests. Do not claim exact SocialLite iOS implementation parity.
 
 ## Rules for implementation
 

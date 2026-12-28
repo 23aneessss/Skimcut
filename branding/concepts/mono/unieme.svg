@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Icône Unième">
+  <title>Unième</title>
+  <desc>Un trait qui change de direction une seule fois.</desc>
+  <rect width="1024" height="1024" fill="#1B1B1B"/>
+  <path fill="#FFFFFF" d="M241 277H373V534C373 611 432 672 509 672S645 611 645 534V419L777 287V534C777 686 661 804 509 804S241 686 241 534Z"/>
+</svg>

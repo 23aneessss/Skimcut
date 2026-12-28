@@ -1,6 +1,6 @@
 # SocialLite on iPhone — evidence and feature inventory
 
-November 22 update. The current FAQ confirms subscriptions are required for new signups. The user authorized independent implementation without paid app access. The [updated research](hors-flux-recherche-et-demarrage.md) records official social accounts and the [Hors Flux prototype](HorsFlux/README.md). The evidence labels below remain specific to the original investigation.
+November 22 update. The current FAQ confirms subscriptions are required for new signups. The user authorized independent implementation without paid app access. The [updated research](skimcut-recherche-et-demarrage.md) records official social accounts and the [Skimcut prototype](Skimcut/README.md). The evidence labels below remain specific to the original investigation.
 
 **SocialLite’s own Android build proves that the company hides Instagram’s Reels navigation with JavaScript and CSS applied to the page’s HTML inside a WebView.** It also ships other page scripts described as ports of iOS injectors. SocialLite itself documents an embedded browser and filtered websites on iPhone. These sources strongly support the same general mechanism on iOS. They do not verify the exact Reels-tab code or the split between native and web navigation in the current iPhone release.
 

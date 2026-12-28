@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Icône Rebord">
+  <title>Rebord</title>
+  <desc>Un cadre ouvert laisse une seule issue.</desc>
+  <rect width="1024" height="1024" fill="#3D3A68"/>
+  <path fill="#F3E8D2" d="M260 264H744V398H394V616H612L744 484V750H260Z"/>
+</svg>
