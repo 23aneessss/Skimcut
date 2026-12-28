@@ -9,6 +9,7 @@
     let framePending = false, refreshGeneration = 0, timer = null;
     let touch = null, tap = null, pointerTap = null, wheelDistance = 0, lastWheelTime = 0;
     let cards = [], cardsDirty = true, opaque = false, trackStart = 0;
+    let trackLock = null;
     const intersections = new IntersectionObserver(() => schedule(), {threshold:[0,0.35,0.55,0.75,1]});
 
     function parseID(value, families) {
@@ -26,6 +27,7 @@
     const authentication = () => /^\/(accounts|challenge|two_factor|oauth)(\/|$)/.test(location.pathname);
     const viewerRoute = () => /^\/(?:[A-Za-z0-9_.]{1,30}\/)?(?:reel|reels|tv)(\/|$)/.test(location.pathname) || (!!(selected || pending || entered) && !!postID(location.href));
     const active = () => !authentication() && (!!selected || !!pending || viewerRoute() || entered);
+    const verticalSnap = style => /^(y|block|both)\b/.test(style.scrollSnapType) && /^(scroll|auto)$/.test(style.overflowY);
     const targetElement = target => target instanceof Element ? target : target?.parentElement;
     const editable = target => !!targetElement(target)?.closest('input,textarea,select,[contenteditable="true"],[role="textbox"]');
     function state(value) { if (document.documentElement) document.documentElement.dataset.horsfluxReel = value; }
@@ -36,6 +38,7 @@
     }
     function pauseAll() { document.querySelectorAll("video").forEach(video=>video.pause()); }
     function clear() {
+        releaseTrack();
         selected = pending = deferred = firstVideo = modal = viewerTrack = null;
         originHref = null; entered = blocked = exitRequested = opaque = false; trackStart = 0; firstMediaSource = "";
         touch = tap = pointerTap = null; wheelDistance = 0; cards = []; cardsDirty = true;
@@ -103,27 +106,48 @@
     function idsIn(element) {
         return new Set([...element.querySelectorAll('a[href]')].slice(0,100).map(a=>contentID(a.getAttribute("href"))).filter(Boolean));
     }
-    // The mobile DM reader keeps /direct/... and has neither a permalink nor
-    // a dialog role. Its snap track is thirteen ancestors above the playing video.
-    // Recognize the reader structure, never captions, messages or media URLs.
-    function readerTrack(video) {
+    // Instagram can keep /direct/... and reuse a single video across snapped
+    // cards. Recognize the vertical player by its layout, not its DOM depth.
+    function readerTrack(video, selectedClip) {
         if (/^\/stories(?:\/|$)/.test(location.pathname) || commentsRegion(video)) return null;
         let parent = video.parentElement;
         for (let depth=0; parent && depth<24; depth++,parent=parent.parentElement) {
             if (parent===document.body || parent===document.documentElement) break;
-            const style=getComputedStyle(parent), rect=parent.getBoundingClientRect();
-            if (/(^|\s)y(\s|$)/.test(style.scrollSnapType) && /(scroll|auto)/.test(style.overflowY) &&
-                rect.height>=innerHeight*0.55 && rect.width>=innerWidth*0.65 &&
-                rectVisible(parent).ratio>0.55 && parent.querySelectorAll('video').length>1) return parent;
+            const style = getComputedStyle(parent);
+            if (!verticalSnap(style)) continue;
+            const rect = parent.getBoundingClientRect();
+            if (rect.height < innerHeight * 0.55 || rect.width < innerWidth * 0.65 ||
+                rectVisible(parent).ratio <= 0.55 || parent.scrollHeight <= parent.clientHeight + 52) continue;
+            if (selectedClip || parent.querySelectorAll('video').length > 1) return parent;
         }
         return null;
     }
-    function currentReader() {
+    function currentReader(selectedClip = false) {
         for (const video of [...document.querySelectorAll('video')].slice(0,40)) {
             if (!visible(video)) continue;
-            const track=readerTrack(video); if(track)return {track,video};
+            const track = readerTrack(video, selectedClip);
+            if (track) return {track, video};
         }
         return null;
+    }
+    function releaseTrack() {
+        trackLock?.remove();
+        trackLock = null;
+        viewerTrack?.removeAttribute('data-horsflux-reel-track');
+    }
+    function pinTrack(track) {
+        releaseTrack();
+        viewerTrack = track;
+        trackStart = track.scrollTop;
+        if (firstVideo && !track.contains(firstVideo) && track.querySelector('video')) {
+            firstVideo = null;
+            firstMediaSource = "";
+        }
+        track.setAttribute('data-horsflux-reel-track', '');
+        trackLock = document.createElement('style');
+        trackLock.textContent =
+            '[data-horsflux-reel-track] { overflow-y: hidden !important; overscroll-behavior-y: contain; }';
+        document.head.append(trackLock);
     }
     function videoIdentity(video) {
         let card=video.parentElement;
@@ -155,18 +179,25 @@
             for(let depth=0;parent && depth<7;depth++,parent=parent.parentElement) {
                 if(parent===document.body) break;
                 const style=getComputedStyle(parent);
-                if(/(^|\s)y(\s|$)/.test(style.scrollSnapType) ||
-                   (/(auto|scroll)/.test(style.overflowY) && idsIn(parent).size>1)) {viewerTrack=parent;break}
+                if (verticalSnap(style)) {
+                    pinTrack(parent);
+                    break;
+                }
+                if (/(auto|scroll)/.test(style.overflowY) && idsIn(parent).size > 1) {
+                    viewerTrack = parent;
+                    break;
+                }
             }
         }
         for(const card of cards) intersections.observe(card.element);
     }
     function inspectActiveCard() {
         if(!selected || blocked) return;
-        if(opaque) {
-            if(viewerTrack?.isConnected && Math.abs(viewerTrack.scrollTop-trackStart)>=52)block();
+        if (trackLock && viewerTrack?.isConnected && Math.abs(viewerTrack.scrollTop - trackStart) >= 52) {
+            block();
             return;
         }
+        if (opaque) return;
         if(cardsDirty) rebuildCards();
         const considered=cards.filter(card=>card.element.isConnected && (!viewerTrack?.isConnected || viewerTrack.contains(card.element)));
         const scores=considered.map(card=>({...card,...rectVisible(card.element)}));
@@ -179,7 +210,7 @@
         if(blocked){video.pause();return}
         const allowed=selected || pending?.id;
         if(!allowed || (!ready && !pending)){video.pause();return}
-        if(viewerTrack?.isConnected && !viewerTrack.contains(video) && opaque){return}
+        if (trackLock && viewerTrack?.isConnected && !viewerTrack.contains(video) && viewerTrack.querySelector('video')) return;
         if(modal?.isConnected && !modal.contains(video)){video.pause();return}
         if(!visible(video)){if(playing)video.pause();return}
         const id=videoIdentity(video);
@@ -260,7 +291,7 @@
         if(performance.now()-deferred.time>10000){deferred=null;return}
         const reader=currentReader();
         if(reader) {
-            viewerTrack=reader.track; trackStart=viewerTrack.scrollTop;
+            pinTrack(reader.track);
             firstVideo=reader.video; firstMediaSource=firstVideo.currentSrc || firstVideo.getAttribute('src') || '';
             const id=videoIdentity(reader.video) || deferred.id || contentID(location.href);
             arm(id || ('hf_' + crypto.randomUUID().replaceAll('-','')), !id);
@@ -296,7 +327,11 @@
         resolveDeferred();
         // A reader opened without a trusted selection must not stay unprotected.
         if(!selected && !pending && !deferred && currentReader()){block();return}
-        if(opaque && viewerTrack && !viewerTrack.isConnected){leave();return}
+        if (opaque && viewerTrack && !viewerTrack.isConnected) {
+            if (!currentReader()) leave();
+            else block();
+            return;
+        }
         if(location.href!==previousURL){
             const before=previousURL; previousURL=location.href;
             const id=contentID(location.href);
@@ -313,6 +348,10 @@
         if(selected && !entered){entered=true;native('enter')}
         if(selected && !blocked)state('active');
         if(selected){
+            if (!trackLock || !viewerTrack?.isConnected) {
+                const reader = currentReader(viewerRoute());
+                if (reader) pinTrack(reader.track);
+            }
             const media=[...document.querySelectorAll('[role="dialog"] video')].find(video=>visible(video));
             if(media && !modal && videoIdentity(media)===selected)modal=media.closest('[role="dialog"]');
             if(exitRequested && ((modal && !modal.isConnected) || (viewerTrack && !viewerTrack.isConnected))){leave();return}
@@ -387,7 +426,16 @@
     window.addEventListener('scroll',()=>{if(active())schedule()},{capture:true,passive:true});
     const observer=new MutationObserver(()=>{cardsDirty=true;schedule()});
     observer.observe(document,{childList:true,subtree:true,attributes:true,attributeFilter:['href','src','aria-current','aria-hidden']});
-    addEventListener('horsflux:route',schedule);addEventListener('popstate',schedule);
+    addEventListener('horsflux:route', () => {
+        // Read the new route before another history call can replace it in the
+        // same frame. The frame check remains responsible for layout and media.
+        if (!authentication() && selected && location.href !== originHref) {
+            const id = contentID(location.href);
+            if (id && id !== selected) block();
+        }
+        schedule();
+    });
+    addEventListener('popstate',schedule);
     document.addEventListener('DOMContentLoaded',refresh,{once:true});
     function start(event){if(timer===null)timer=setInterval(()=>{schedule()},200);refresh(event)}
     addEventListener('pagehide',()=>{clearInterval(timer);timer=null;refreshGeneration++});

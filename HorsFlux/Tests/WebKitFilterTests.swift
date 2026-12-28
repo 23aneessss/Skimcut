@@ -399,6 +399,31 @@ final class WebKitFilterTests: XCTestCase {
         XCTAssertEqual(route, "/reel/first/")
     }
 
+    func testKnownReelDetectsScrollWithOneReusedVideoAndNoCardLinks() async throws {
+        let web = try await load(platform: .instagram, path: "/reel/first/", selectedReelID: "first", html: """
+            <html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+            <body style="margin:0"><div id="track" style="height:80vh;overflow-y:auto;scroll-snap-type:y mandatory">
+            <div style="height:80vh;scroll-snap-align:start"><video style="position:sticky;top:0;width:100%;height:70vh"></video></div>
+            <div style="height:80vh;scroll-snap-align:start">Clip suivant sans lien</div>
+            </div></body></html>
+            """)
+        try await waitFor("document.documentElement.dataset.horsfluxReel === 'active'", in: web)
+        _ = try await web.evaluateJavaScript("const track = document.getElementById('track'); track.scrollTop = track.clientHeight")
+        try await waitFor("Boolean(document.getElementById('horsflux-single-reel-block'))", in: web)
+        let route = try await web.evaluateJavaScript("location.pathname") as? String
+        XCTAssertEqual(route, "/reel/first/")
+    }
+
+    func testSecondReelRouteIsCaughtEvenWhenReplacedInTheSameFrame() async throws {
+        let web = try await load(platform: .instagram, path: "/reel/first/", selectedReelID: "first", html: selectedReelHTML)
+        try await waitFor("document.documentElement.dataset.horsfluxReel === 'active'", in: web)
+        _ = try await web.evaluateJavaScript("""
+            history.replaceState({}, '', '/public.account/reel/second/');
+            history.replaceState({}, '', '/reel/first/');
+            """)
+        try await waitFor("Boolean(document.getElementById('horsflux-single-reel-block'))", in: web)
+    }
+
     private let opaqueReaderHTML = """
         <html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head>
         <body style="margin:0"><div style="height:90vh;overflow-y:scroll;scroll-snap-type:y mandatory">

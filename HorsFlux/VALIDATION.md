@@ -1,5 +1,14 @@
 # Validation du 23 novembre 2026
 
+## Correctif du défilement Instagram — 0.2.3 build 5
+
+Deux cas reproduits sur l’ancienne version échappaient au garde. Quand le site remplaçait l’URL du deuxième Reel dans la même image, la vérification différée pouvait manquer le nouvel identifiant. Quand un lecteur réutilisait la même vidéo sans fournir de liens pour ses cartes, son déplacement pouvait passer inaperçu. Le garde contrôle désormais l’identifiant au moment du changement d’historique et verrouille le défilement vertical de la piste identifiée. Il garde une surveillance des déplacements programmés.
+
+Les deux régressions ajoutées ont échoué avant le correctif. La suite finale compte **42 tests réussis** sur le simulateur iPhone 16 Pro, iOS 26.5. Les tests incluent le glissement natif et le retour depuis une fixture de lecteur sans changement d’URL. [Rapport de tests](../validation/reel-scroll-0.2.3.json).
+
+Sur le site Instagram connecté dans le simulateur, un Reel public a été choisi depuis Explorer. Un changement local d’identifiant via l’inspecteur WebKit a déclenché le blocage et le retour visible à la grille Explorer. La variante réelle intégrée aux messages reste à vérifier par un glissement de bout en bout. La version 0.2.3 a été lancée dans le simulateur.
+
+
 ## Diagnostic du 29 novembre — lecteur Instagram sans changement d’URL
 
 Un essai sur le compte déjà ouvert dans le simulateur a confirmé le défaut signalé : un lecteur de Reels « Suggested » reste sur la route de conversation, avec plusieurs vidéos dans une piste `scroll-snap-type: y mandatory`, sans ancêtre `role=dialog`. Le bouclier restait « En attente ». Les tests précédents ne reproduisaient pas cette entrée sans permalien ; ils ne prouvaient donc pas le bon fonctionnement sur ce lecteur réel.
