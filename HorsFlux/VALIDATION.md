@@ -2,6 +2,8 @@
 
 ## Navigateur compact et cadrage des Reels
 
+À la demande de l’utilisateur, la version 0.2.4 (build 6) a été réinstallée par-dessus la 0.2.5 et lancée sur l’iPhone 12 Pro Max. Elle rétablit l’interface Instagram précédente et conserve l’écran de blocage unique suivi du retour automatique.
+
 Hors Flux 0.2.4 retire la barre du bas et le bandeau après retour. Le chevron s’affiche dans les pages de détail et le glissement depuis le bord gauche permet de quitter l’accueil. Les problèmes de connexion conservent leurs actions de récupération sans déplacer le contenu web.
 
 Le test WebKit reproduit une commande qui dépasse à droite d’un lecteur trop large. La commande reste dans le cadre après la correction. Le simulateur affiche aussi l’accueil Instagram connecté sans barre Hors Flux et un Reel public dont les commandes restent visibles. Le cas exact de la capture sur iPhone reste à confirmer sur cet appareil. La suite de 45 tests couvre notamment le cadrage, le Retour, le geste depuis le bord gauche et le blocage des Reels. [Rapport de tests](../validation/browser-layout-0.2.4.json).
