@@ -8,9 +8,9 @@ struct SkimcutApp: App {
             let arguments = ProcessInfo.processInfo.arguments
             if arguments.contains("--hf-reel-fixture") && !arguments.contains("--hf-start-on-launcher") {
                 NavigationStack { BrowserScreen(platform: .instagram) }
-            } else { HomeView() }
+            } else { LaunchingHomeView() }
             #else
-            HomeView()
+            LaunchingHomeView()
             #endif
         }
     }

@@ -10,8 +10,8 @@ settings:
     GENERATE_INFOPLIST_FILE: YES
     INFOPLIST_KEY_CFBundleDisplayName: Skimcut
     INFOPLIST_KEY_NSMicrophoneUsageDescription: Enregistrer un message vocal Instagram lorsque vous utilisez le bouton microphone.
-    MARKETING_VERSION: "0.2.8"
-    CURRENT_PROJECT_VERSION: "10"
+    MARKETING_VERSION: "0.2.9"
+    CURRENT_PROJECT_VERSION: "11"
     INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
     INFOPLIST_KEY_UILaunchStoryboardName: LaunchScreen
     INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
