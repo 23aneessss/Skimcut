@@ -190,11 +190,11 @@ final class WebKitFilterTests: XCTestCase {
             <section id="messages">Messages</section><input id="password" type="password"></body></html>
             """)
         _ = try await web.evaluateJavaScript("history.pushState({}, '', '/reel/fixture/')")
-        try await waitFor("Boolean(document.getElementById('horsflux-single-reel-block'))", in: web)
+        try await waitFor("document.documentElement.dataset.horsfluxReel === 'blocked'", in: web)
         _ = try await web.evaluateJavaScript("history.replaceState({}, '', '/direct/inbox/'); dispatchEvent(new PopStateEvent('popstate'))")
-        try await waitFor("location.pathname === '/direct/inbox/' && !document.getElementById('horsflux-single-reel-block')", in: web)
+        try await waitFor("location.pathname === '/direct/inbox/' && document.documentElement.dataset.horsfluxReel !== 'blocked'", in: web)
         _ = try await web.evaluateJavaScript("history.pushState({}, '', '/accounts/login/')")
-        try await waitFor("!document.getElementById('horsflux-styles') && !document.getElementById('horsflux-single-reel-block')", in: web)
+        try await waitFor("!document.getElementById('horsflux-styles') && document.documentElement.dataset.horsfluxReel !== 'blocked'", in: web)
         _ = try await web.evaluateJavaScript("history.replaceState({}, '', '/direct/inbox/')")
         try await waitFor("Boolean(document.getElementById('horsflux-styles'))", in: web)
     }
@@ -230,9 +230,7 @@ final class WebKitFilterTests: XCTestCase {
         let path = try await web.evaluateJavaScript("location.pathname") as? String
         XCTAssertEqual(path, "/")
         _ = try await web.evaluateJavaScript("history.pushState({}, '', '/reel/fixture/')")
-        try await waitFor("Boolean(document.getElementById('horsflux-single-reel-block'))", in: web)
-        let recovery = try await web.evaluateJavaScript("document.querySelector('#horsflux-single-reel-block button').textContent") as? String
-        XCTAssertEqual(recovery, "Revenir maintenant")
+        try await waitFor("document.documentElement.dataset.horsfluxReel === 'blocked'", in: web)
     }
     private let selectedReelHTML = """
         <html><head><meta name="viewport" content="width=device-width, initial-scale=1.0"></head><body>
@@ -249,13 +247,13 @@ final class WebKitFilterTests: XCTestCase {
         _ = try await web.evaluateJavaScript("history.replaceState({}, '', '/reels/first/?source=share')")
         try await waitFor("document.documentElement.dataset.horsfluxReel === 'active'", in: web)
         _ = try await web.evaluateJavaScript("history.pushState({}, '', '/reel/second/')")
-        try await waitFor("Boolean(document.getElementById('horsflux-single-reel-block'))", in: web)
+        try await waitFor("document.documentElement.dataset.horsfluxReel === 'blocked'", in: web)
         XCTAssertTrue(reelBridge?.events.contains("block") == true)
-        _ = try await web.evaluateJavaScript("document.querySelector('#horsflux-single-reel-block button').click()")
-        try await waitFor("Boolean(document.getElementById('horsflux-single-reel-block'))", in: web)
-        // The button asks Swift to return to its stored origin, never accepts a page URL.
-        try await Task.sleep(nanoseconds: 100_000_000)
-        XCTAssertTrue(reelBridge?.events.contains("return") == true)
+        let hasDuplicateScreen = try await web.evaluateJavaScript("""
+            !!document.querySelector('#horsflux-single-reel-block') ||
+            document.body.textContent.includes('Un seul Reel à la fois')
+            """) as? Bool
+        XCTAssertEqual(hasDuplicateScreen, false)
     }
 
     func testCommentsHorizontalMovementAndEditableKeysDoNotBlockChosenReel() async throws {
@@ -271,7 +269,7 @@ final class WebKitFilterTests: XCTestCase {
             const play = new KeyboardEvent('keydown', {key:' ',bubbles:true,cancelable:true});
             document.getElementById('player').dispatchEvent(play);
             !comments.defaultPrevented && !horizontal.defaultPrevented && !key.defaultPrevented && !play.defaultPrevented &&
-                !document.getElementById('horsflux-single-reel-block')
+                document.documentElement.dataset.horsfluxReel !== 'blocked'
             """) as? Bool
         XCTAssertEqual(kept, true)
         XCTAssertFalse(reelBridge?.events.contains("block") == true)
@@ -281,10 +279,10 @@ final class WebKitFilterTests: XCTestCase {
         let web = try await load(platform: .instagram, path: "/reel/first/", selectedReelID: "first", html: selectedReelHTML)
         try await waitFor("document.documentElement.dataset.horsfluxReel === 'active'", in: web)
         _ = try await web.evaluateJavaScript("document.getElementById('player').dispatchEvent(new WheelEvent('wheel',{deltaY:4,bubbles:true,cancelable:true}))")
-        let initial = try await web.evaluateJavaScript("Boolean(document.getElementById('horsflux-single-reel-block'))") as? Bool
+        let initial = try await web.evaluateJavaScript("document.documentElement.dataset.horsfluxReel === 'blocked'") as? Bool
         XCTAssertEqual(initial, false)
         _ = try await web.evaluateJavaScript("document.getElementById('player').dispatchEvent(new WheelEvent('wheel',{deltaY:160,bubbles:true,cancelable:true}))")
-        try await waitFor("Boolean(document.getElementById('horsflux-single-reel-block'))", in: web)
+        try await waitFor("document.documentElement.dataset.horsfluxReel === 'blocked'", in: web)
     }
 
     func testSameURLCannotReplaceSelectedVideoWithNextMediaCard() async throws {
@@ -294,7 +292,7 @@ final class WebKitFilterTests: XCTestCase {
             document.getElementById('viewer').remove();
             document.body.insertAdjacentHTML('afterbegin', '<article><video style="width:300px;height:240px"></video><a href="/reel/second/">Suivant</a></article>')
             """)
-        try await waitFor("Boolean(document.getElementById('horsflux-single-reel-block'))", in: web)
+        try await waitFor("document.documentElement.dataset.horsfluxReel === 'blocked'", in: web)
     }
 
     func testStoriesAndUntrustedScriptClicksDoNotAuthorizeAReel() async throws {
@@ -305,7 +303,7 @@ final class WebKitFilterTests: XCTestCase {
         let storyScroll = try await web.evaluateJavaScript("""
             const gesture = new WheelEvent('wheel',{deltaY:200,bubbles:true,cancelable:true});
             document.body.dispatchEvent(gesture);
-            !gesture.defaultPrevented && !document.getElementById('horsflux-single-reel-block')
+            !gesture.defaultPrevented && document.documentElement.dataset.horsfluxReel !== 'blocked'
             """) as? Bool
         XCTAssertEqual(storyScroll, true)
         _ = try await web.evaluateJavaScript("""
@@ -314,7 +312,7 @@ final class WebKitFilterTests: XCTestCase {
             });
             document.getElementById('clip').click();
             """)
-        try await waitFor("Boolean(document.getElementById('horsflux-single-reel-block'))", in: web)
+        try await waitFor("document.documentElement.dataset.horsfluxReel === 'blocked'", in: web)
         XCTAssertFalse(reelBridge?.events.contains("select") == true)
         let isolated = try await web.evaluateJavaScript("typeof window.__hfReelIntent === 'undefined' && !window.webkit?.messageHandlers?.horsFluxReel") as? Bool
         XCTAssertEqual(isolated, true)
@@ -324,11 +322,11 @@ final class WebKitFilterTests: XCTestCase {
         let web = try await load(platform: .instagram, path: "/reel/first/", selectedReelID: "first", html: selectedReelHTML)
         try await waitFor("document.documentElement.dataset.horsfluxReel === 'active'", in: web)
         _ = try await web.evaluateJavaScript("history.pushState({}, '', '/reel/second/')")
-        try await waitFor("Boolean(document.getElementById('horsflux-single-reel-block'))", in: web)
+        try await waitFor("document.documentElement.dataset.horsfluxReel === 'blocked'", in: web)
         reelBridge?.selectedID = nil
         reelBridge?.blocked = false
         _ = try await web.evaluateJavaScript("history.replaceState({}, '', '/direct/t/fixture/'); dispatchEvent(new Event('pageshow'))")
-        try await waitFor("document.documentElement.dataset.horsfluxReel === 'idle' && !document.getElementById('horsflux-single-reel-block')", in: web)
+        try await waitFor("document.documentElement.dataset.horsfluxReel === 'idle'", in: web)
     }
 
 
@@ -355,18 +353,18 @@ final class WebKitFilterTests: XCTestCase {
             };
             return !window.testGesture(document.getElementById('player'),200,200,320,205) &&
                 !window.testGesture(document.getElementById('comments'),200,400,200,250) &&
-                !document.getElementById('horsflux-single-reel-block');
+                document.documentElement.dataset.horsfluxReel !== 'blocked';
             """, arguments: [:], in: nil, contentWorld: .defaultClient) as? Bool
         XCTAssertEqual(allowed, true)
         _ = try await web.callAsyncJavaScript("window.testGesture(document.getElementById('player'),200,300,200,180)", arguments: [:], in: nil, contentWorld: .defaultClient)
-        try await waitFor("Boolean(document.getElementById('horsflux-single-reel-block'))", in: web)
+        try await waitFor("document.documentElement.dataset.horsfluxReel === 'blocked'", in: web)
     }
 
     func testSelectedVideoPostUsesSameSingleClipProtectionWithoutChangingOrdinaryPhotos() async throws {
         let web = try await load(platform: .instagram, path: "/p/first/", selectedReelID: "first", html: selectedReelHTML.replacingOccurrences(of: "/reel/first/", with: "/p/first/"))
         try await waitFor("document.documentElement.dataset.horsfluxReel === 'active'", in: web)
         _ = try await web.evaluateJavaScript("history.pushState({}, '', '/p/second/')")
-        try await waitFor("Boolean(document.getElementById('horsflux-single-reel-block'))", in: web)
+        try await waitFor("document.documentElement.dataset.horsfluxReel === 'blocked'", in: web)
     }
 
     func testScrollablePortalDialogIsNotMistakenForComments() async throws {
@@ -378,7 +376,7 @@ final class WebKitFilterTests: XCTestCase {
             """)
         try await waitFor("document.documentElement.dataset.horsfluxReel === 'active'", in: web)
         _ = try await web.evaluateJavaScript("document.getElementById('reader-overlay').dispatchEvent(new WheelEvent('wheel',{deltaY:200,bubbles:true,cancelable:true}))")
-        try await waitFor("Boolean(document.getElementById('horsflux-single-reel-block'))", in: web)
+        try await waitFor("document.documentElement.dataset.horsfluxReel === 'blocked'", in: web)
     }
 
     func testScrollChangesCenteredClipWithoutURLOrVideoReplacement() async throws {
@@ -391,10 +389,10 @@ final class WebKitFilterTests: XCTestCase {
             </div></body></html>
             """)
         try await waitFor("document.documentElement.dataset.horsfluxReel === 'active'", in: web)
-        let before = try await web.evaluateJavaScript("Boolean(document.getElementById('horsflux-single-reel-block'))") as? Bool
+        let before = try await web.evaluateJavaScript("document.documentElement.dataset.horsfluxReel === 'blocked'") as? Bool
         XCTAssertEqual(before, false)
         _ = try await web.evaluateJavaScript("document.getElementById('track').scrollTop = 280")
-        try await waitFor("Boolean(document.getElementById('horsflux-single-reel-block'))", in: web)
+        try await waitFor("document.documentElement.dataset.horsfluxReel === 'blocked'", in: web)
         let route = try await web.evaluateJavaScript("location.pathname") as? String
         XCTAssertEqual(route, "/reel/first/")
     }
@@ -409,7 +407,7 @@ final class WebKitFilterTests: XCTestCase {
             """)
         try await waitFor("document.documentElement.dataset.horsfluxReel === 'active'", in: web)
         _ = try await web.evaluateJavaScript("const track = document.getElementById('track'); track.scrollTop = track.clientHeight")
-        try await waitFor("Boolean(document.getElementById('horsflux-single-reel-block'))", in: web)
+        try await waitFor("document.documentElement.dataset.horsfluxReel === 'blocked'", in: web)
         let route = try await web.evaluateJavaScript("location.pathname") as? String
         XCTAssertEqual(route, "/reel/first/")
     }
@@ -421,7 +419,7 @@ final class WebKitFilterTests: XCTestCase {
             history.replaceState({}, '', '/public.account/reel/second/');
             history.replaceState({}, '', '/reel/first/');
             """)
-        try await waitFor("Boolean(document.getElementById('horsflux-single-reel-block'))", in: web)
+        try await waitFor("document.documentElement.dataset.horsfluxReel === 'blocked'", in: web)
     }
 
     func testReelControlsFitWithinNarrowClippedPlayer() async throws {
@@ -453,13 +451,13 @@ final class WebKitFilterTests: XCTestCase {
 
     func testIDLessReaderWithoutTrustedIntentFailsClosed() async throws {
         let web = try await load(platform: .instagram, path: "/direct/t/fixture/", html: opaqueReaderHTML)
-        try await waitFor("Boolean(document.getElementById('horsflux-single-reel-block'))", in: web)
+        try await waitFor("document.documentElement.dataset.horsfluxReel === 'blocked'", in: web)
         XCTAssertFalse(reelBridge?.events.contains("select") == true)
     }
 
     func testStoriesWithMultipleVideosAreNotTreatedAsReelReader() async throws {
         let web = try await load(platform: .instagram, path: "/stories/fixture/", html: opaqueReaderHTML)
-        let blocked = try await web.evaluateJavaScript("Boolean(document.getElementById('horsflux-single-reel-block'))") as? Bool
+        let blocked = try await web.evaluateJavaScript("document.documentElement.dataset.horsfluxReel === 'blocked'") as? Bool
         XCTAssertEqual(blocked, false)
         XCTAssertFalse(reelBridge?.events.contains("select") == true)
     }
@@ -468,7 +466,7 @@ final class WebKitFilterTests: XCTestCase {
         let web = try await load(platform: .instagram, path: "/public.account/reel/first/", selectedReelID: "first", html: selectedReelHTML.replacingOccurrences(of: "/reel/first/", with: "/public.account/reel/first/"))
         try await waitFor("document.documentElement.dataset.horsfluxReel === 'active'", in: web)
         _ = try await web.evaluateJavaScript("history.pushState({}, '', '/other.account/reel/second/')")
-        try await waitFor("Boolean(document.getElementById('horsflux-single-reel-block'))", in: web)
+        try await waitFor("document.documentElement.dataset.horsfluxReel === 'blocked'", in: web)
     }
 
     func testMicrophonePermissionIsScopedToInstagramMessagesAndDeclared() {

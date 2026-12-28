@@ -63,10 +63,14 @@ final class ReelSwipeTests: XCTestCase {
         XCTAssertTrue(app.webViews.staticTexts["Page d’origine"].firstMatch.waitForExistence(timeout: 5))
     }
 
-    func testActiveCardChangeWithoutURLOrVideoReplacementReturnsToOrigin() {
+    func testActiveCardChangeShowsNoReturnButtonAndAutomaticallyReturns() {
         let app = openFixture()
         app.webViews.buttons["Avancer sans changer URL"].firstMatch.tap()
+        let message = app.staticTexts["Un seul Reel à la fois"].firstMatch
+        XCTAssertTrue(message.waitForExistence(timeout: 1))
+        XCTAssertFalse(app.buttons["Revenir"].exists)
         XCTAssertTrue(app.webViews.staticTexts["Page d’origine"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(message.exists)
     }
 
     func testTouchEndEntryWithoutClickOrURLChangeIsProtected() {

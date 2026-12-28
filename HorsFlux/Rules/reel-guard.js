@@ -43,23 +43,14 @@
         originHref = null; entered = blocked = exitRequested = opaque = false; trackStart = 0; firstMediaSource = "";
         touch = tap = pointerTap = null; wheelDistance = 0; cards = []; cardsDirty = true;
         intersections.disconnect();
-        document.getElementById("horsflux-single-reel-block")?.remove(); state("idle");
+        state("idle");
     }
     function leave() { native("leave"); clear(); }
     function block() {
         if (!document.body) return;
         if (blocked) { pauseAll(); return; }
         blocked = true; pending = deferred = null; state("blocked"); pauseAll();
-        if (!document.getElementById("horsflux-single-reel-block")) {
-            const screen=document.createElement("section"); screen.id="horsflux-single-reel-block";
-            screen.setAttribute("role","alert"); screen.setAttribute("aria-live","assertive");
-            screen.style.cssText="position:fixed;inset:0;z-index:2147483647;box-sizing:border-box;display:grid;place-content:center;gap:16px;padding:24px;color-scheme:light dark;background:Canvas;color:CanvasText;font:1.1rem system-ui;text-align:center";
-            const title=document.createElement("h2"); title.textContent="Un seul Reel à la fois";
-            const back=document.createElement("button"); back.textContent="Revenir maintenant";
-            back.style.cssText="min-height:44px;padding:12px 20px;font:inherit";
-            back.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();native("return")});
-            screen.append(title,back); document.body.append(screen);
-        }
+        // SwiftUI owns the blocking screen and automatic return.
         native("block");
     }
 
@@ -335,7 +326,7 @@
     function check() {
         framePending=false;
         if(!document.documentElement || !document.body)return;
-        if(authentication()){document.getElementById('horsflux-single-reel-block')?.remove();state('idle');return}
+        if(authentication()){clear();return}
         resolveDeferred();
         // A reader opened without a trusted selection must not stay unprotected.
         if(!selected && !pending && !deferred && currentReader()){block();return}
@@ -395,7 +386,6 @@
     window.addEventListener('click',event=>{
         if(authentication())return;
         const target=targetElement(event.target);
-        if(target?.closest('#horsflux-single-reel-block'))return;
         const context=eventContext(event);
         if(context && event.isTrusted){
             if(selected && context.kind==='reel' && context.id!==selected){stop(event);block();return}

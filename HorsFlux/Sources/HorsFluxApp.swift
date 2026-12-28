@@ -138,15 +138,12 @@ struct BrowserScreen: View {
     private var reelBlocker: some View {
         GeometryReader { geometry in
             ScrollView {
-                VStack(spacing: 16) {
-                    Text("Un seul Reel à la fois").font(.title2.weight(.semibold))
-                        .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                        .accessibilityAddTraits(.isHeader)
-                    Button("Revenir") { controller.returnToReelOrigin() }
-                        .buttonStyle(.borderedProminent).controlSize(.large)
-                }
-                .frame(maxWidth: .infinity, minHeight: max(0, geometry.size.height - 48))
-                .padding(24)
+                Text("Un seul Reel à la fois")
+                    .font(.title2.weight(.semibold))
+                    .multilineTextAlignment(.center)
+                    .accessibilityAddTraits(.isHeader)
+                    .frame(maxWidth: .infinity, minHeight: max(0, geometry.size.height - 48))
+                    .padding(24)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color(uiColor: .systemBackground))

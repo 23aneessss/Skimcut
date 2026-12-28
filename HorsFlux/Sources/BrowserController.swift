@@ -22,6 +22,7 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
     private var lastAllowedURL: URL?
     private var lastReplacement: (url: URL, time: Date)?
     private var returnTask: Task<Void, Never>?
+    private var reelReturnNavigation: WKNavigation?
     private var backObservation: NSKeyValueObservation?
     private var urlObservation: NSKeyValueObservation?
     private var pendingOrigin: (url: URL, item: WKBackForwardListItem?, time: Date, candidate: String?)?
@@ -141,15 +142,15 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
         loadPage(url)
     }
 
-    private func loadPage(_ url: URL) {
+    @discardableResult
+    private func loadPage(_ url: URL) -> WKNavigation? {
         #if DEBUG
         if usesLocalReelFixture {
             // Account-free cross-layer fixture. It cannot load private Instagram data.
-            webView.loadHTMLString(Self.localReelFixtureHTML, baseURL: url)
-            return
+            return webView.loadHTMLString(Self.localReelFixtureHTML, baseURL: url)
         }
         #endif
-        webView.load(URLRequest(url: url))
+        return webView.load(URLRequest(url: url))
     }
 
     func reload() {
@@ -176,7 +177,8 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
     }
 
     func goBack() {
-        if reelBlocked || reelSession.id != nil {
+        guard !reelBlocked else { return }
+        if reelSession.id != nil {
             returnToReelOrigin()
         } else if !atNetworkHome && webView.canGoBack {
             webView.goBack()
@@ -199,18 +201,21 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
         }
     }
 
-    private func clearReelSession() {
+    private func clearReelSession(keepingBlockVisible: Bool = false) {
         returnTask?.cancel()
         returnTask = nil
+        reelReturnNavigation = nil
         reelSession.clear()
         opaqueReel = false
         pendingOrigin = nil
         panGeneration += 1
         originURL = nil
         originItem = nil
-        reelBlocked = false
+        if !keepingBlockVisible {
+            reelBlocked = false
+            webView.setAllMediaPlaybackSuspended(false, completionHandler: nil)
+        }
         updateBackControls()
-        webView.setAllMediaPlaybackSuspended(false, completionHandler: nil)
     }
 
     private func selectReel(_ id: String, userInitiated: Bool) -> Bool {
@@ -264,7 +269,7 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
             else { reelSession.enter() }
         } else if after == originURL, let before,
                   InstagramReel.id(in: before) != nil || InstagramReel.postID(in: before) != nil {
-            clearReelSession()
+            if !reelBlocked { clearReelSession() }
             observeRoute()
         }
     }
@@ -309,21 +314,32 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
         if canWatchReelPan && panExceeded && panExempt == false { blockReel() }
     }
 
-    func returnToReelOrigin() {
+    private func returnToReelOrigin() {
         let target = originURL ?? lastAllowedURL ?? platform.home
         let item = originItem
-        clearReelSession()
+        let automaticReturn = reelBlocked
+        clearReelSession(keepingBlockVisible: automaticReturn)
+        let navigation: WKNavigation?
         if let item, webView.backForwardList.backList.contains(where: { $0 === item }) {
-            webView.go(to: item)
+            navigation = webView.go(to: item)
         } else {
-            loadPage(target)
+            navigation = loadPage(target)
         }
+        if automaticReturn {
+            reelReturnNavigation = navigation
+            if navigation == nil { clearReelSession() }
+        }
+    }
+
+    private func finishReelReturn(_ navigation: WKNavigation?) {
+        if let reelReturnNavigation, navigation === reelReturnNavigation { clearReelSession() }
     }
 
     private func blockReel() {
         guard !reelBlocked else { return }
         reelSession.block()
         reelBlocked = true
+        webView.endEditing(true)
         webView.setAllMediaPlaybackSuspended(true, completionHandler: nil)
         webView.evaluateJavaScript("document.querySelectorAll('video').forEach(v => v.pause())",
                                    in: nil, in: .defaultClient, completionHandler: nil)
@@ -368,17 +384,17 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
         case "enter": reelSession.enter()
         case "route":
             if body["viewer"] as? Bool == true { reelSession.enter() }
-            else if let url = webView.url, !InstagramReel.isViewer(url) {
+            else if !reelBlocked, let url = webView.url, !InstagramReel.isViewer(url) {
                 clearReelSession(); observeRoute()
             }
-        case "leave": clearReelSession(); observeRoute()
+        case "leave":
+            if !reelBlocked { clearReelSession(); observeRoute() }
         case "block":
             #if DEBUG
             if !(usesLocalReelFixture && ProcessInfo.processInfo.arguments.contains("--hf-ignore-script-block")) { blockReel() }
             #else
             blockReel()
             #endif
-        case "return": returnToReelOrigin()
         default: reply(nil, "Unknown event"); return
         }
         let intent = pendingOrigin.flatMap { Date().timeIntervalSince($0.time) < 10 ? $0 : nil }
@@ -432,7 +448,10 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
         }
     }
 
-    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { observeRoute() }
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        finishReelReturn(navigation)
+        observeRoute()
+    }
 
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                  for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
@@ -476,9 +495,16 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
         }
     }
 
-    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { record(error) }
-    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { record(error) }
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        finishReelReturn(navigation)
+        record(error)
+    }
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        finishReelReturn(navigation)
+        record(error)
+    }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        clearReelSession()
         notice = BrowserNotice(message: "La page s’est arrêtée.", action: .retry)
     }
     private func record(_ error: Error) {
