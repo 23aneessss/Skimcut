@@ -49,6 +49,7 @@ private struct LaunchGreeting: View, Animatable {
     private let secondLanding = 0.97
     private let ground: Double = 4
     private let eyeInk = Color(red: 27.0 / 255, green: 21.0 / 255, blue: 54.0 / 255)
+    private let citron = Color(red: 223.0 / 255, green: 1, blue: 82.0 / 255)
 
     var body: some View {
         let tilt = sample([(0, 0), (pushOff, -12), (0.49, 28), (0.77, -7), (0.91, 3), (1.09, 0)])
@@ -63,32 +64,54 @@ private struct LaunchGreeting: View, Animatable {
         let rightEye = sample([(0.78, 1), (0.84, 0), (0.90, 0), (1.07, 1)])
         let logoRise = sample([(1.09, 0), (1.44, -28)])
         let slogan = sample([(1.16, 0), (1.45, 1)])
-        let opacity = sample([(2.12, 1), (Self.duration, 0)])
+        let trace = sample([(0.24, 0), (0.36, 0.86), (0.54, 0)])
+        let underline = sample([(1.32, 0), (1.58, 1)])
+        let exitLift = sample([(1.98, 0), (2.19, -12)])
+        let exitOpacity = sample([(2.02, 1), (2.21, 0)])
+        let cut = sample([(2.05, 0), (Self.duration, 1)])
         let airborne = max(0, ground - verticalOffset) / 44
         let shadow = sample([(0, 0), (0.17, 0.26), (1.04, 0.26), (1.17, 0)])
 
         ZStack {
             Color("LaunchIndigo")
-            Ellipse()
-                .fill(eyeInk)
-                .frame(width: 76, height: 11)
-                .scaleEffect(x: 1 - 0.38 * airborne, y: 1 - 0.32 * airborne)
-                .opacity(shadow * (1 - 0.68 * airborne))
-                .offset(x: drift, y: 67 + ground)
-            mascot(leftEye: leftEye, rightEye: rightEye, glanceX: glanceX, glanceY: glanceY)
-                .scaleEffect(x: 1 / stretch, y: stretch, anchor: .bottom)
-                .rotationEffect(.degrees(tilt))
-                .offset(x: drift, y: verticalOffset + logoRise)
-            Text("Un clip à la fois.")
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(.white)
-                .multilineTextAlignment(.center)
-                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            ZStack {
+                Ellipse()
+                    .fill(eyeInk)
+                    .frame(width: 76, height: 11)
+                    .scaleEffect(x: 1 - 0.38 * airborne, y: 1 - 0.32 * airborne)
+                    .opacity(shadow * (1 - 0.68 * airborne))
+                    .offset(x: drift, y: 67 + ground)
+                Capsule()
+                    .fill(citron)
+                    .frame(width: 32, height: 3)
+                    .scaleEffect(x: 0.35 + 0.65 * trace, y: 1, anchor: .trailing)
+                    .rotationEffect(.degrees(-28))
+                    .opacity(trace)
+                    .offset(x: drift - 62, y: verticalOffset + 28)
+                mascot(leftEye: leftEye, rightEye: rightEye, glanceX: glanceX, glanceY: glanceY)
+                    .scaleEffect(x: 1 / stretch, y: stretch, anchor: .bottom)
+                    .rotationEffect(.degrees(tilt))
+                    .offset(x: drift, y: verticalOffset + logoRise)
+                VStack(spacing: 9) {
+                    Text("Un clip à la fois.")
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .multilineTextAlignment(.center)
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                    Capsule()
+                        .fill(citron)
+                        .frame(width: 36, height: 3)
+                        .scaleEffect(x: underline, y: 1, anchor: .leading)
+                        .opacity(underline)
+                }
                 .padding(.horizontal, 24)
                 .opacity(slogan)
-                .offset(y: 68 + 9 * (1 - slogan))
+                .offset(y: 72 + 9 * (1 - slogan))
+            }
+            .opacity(exitOpacity)
+            .offset(y: exitLift)
         }
-        .opacity(opacity)
+        .clipShape(LaunchCut(progress: cut))
     }
 
     private var verticalOffset: Double {
@@ -153,5 +176,25 @@ private struct LaunchGreeting: View, Animatable {
             return start.value + (end.value - start.value) * eased
         }
         return frames.last?.value ?? first.value
+    }
+}
+
+private struct LaunchCut: Shape {
+    let progress: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        if progress <= 0 { return Path(rect) }
+        if progress >= 1 { return Path() }
+
+        let slant = min(rect.width * 0.36, 150)
+        let edge = rect.maxY + slant - (rect.height + slant) * progress
+        let top = rect.minY - slant
+        var shape = Path()
+        shape.move(to: CGPoint(x: rect.minX, y: top))
+        shape.addLine(to: CGPoint(x: rect.maxX, y: top))
+        shape.addLine(to: CGPoint(x: rect.maxX, y: edge - slant))
+        shape.addLine(to: CGPoint(x: rect.minX, y: edge))
+        shape.closeSubpath()
+        return shape
     }
 }

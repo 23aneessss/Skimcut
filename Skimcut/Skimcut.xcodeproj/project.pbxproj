@@ -45,11 +45,11 @@
 		5712BCAAD964F02708D9E233 /* LaunchGreeting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchGreeting.swift; sourceTree = "<group>"; };
 		73BB4BC045BE0706605D6827 /* filters.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = filters.js; sourceTree = "<group>"; };
 		7A6B3FC390A8416062D65C28 /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
-		7B8EAD982A9098169C4B5D9A /* SkimcutUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = SkimcutUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		7B8EAD982A9098169C4B5D9A /* SkimcutUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SkimcutUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		7FE6D971EB7CA79E58C8D2F8 /* BrowserController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserController.swift; sourceTree = "<group>"; };
 		976D9A51D259B3D4A5CBC42D /* NavigationPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationPolicyTests.swift; sourceTree = "<group>"; };
-		B38EAF09D7D4176EE8089EFA /* Skimcut.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Skimcut.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		C2199B64981044189B4CE345 /* SkimcutTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = SkimcutTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		B38EAF09D7D4176EE8089EFA /* Skimcut.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Skimcut.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C2199B64981044189B4CE345 /* SkimcutTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SkimcutTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		C76988EECA4EB94E48D0199C /* SkimcutApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkimcutApp.swift; sourceTree = "<group>"; };
 		E5B3C0C0CDE9F7F1D5E55465 /* Platform.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Platform.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -187,7 +187,7 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
-				LastUpgradeCheck = 1430;
+				LastUpgradeCheck = 2650;
 				TargetAttributes = {
 					B63B89003B86758200FB301C = {
 						TestTargetID = C45669E7029900C2E8EE7EDB;
@@ -279,6 +279,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				DEVELOPMENT_TEAM = PBFNCNVLAL;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -359,6 +360,7 @@
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_NO_COMMON_BLOCKS = YES;
@@ -387,6 +389,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = personal.skimcut.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
@@ -433,6 +436,7 @@
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
@@ -454,6 +458,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = personal.skimcut.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 5.0;
@@ -466,6 +471,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				DEVELOPMENT_TEAM = PBFNCNVLAL;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
