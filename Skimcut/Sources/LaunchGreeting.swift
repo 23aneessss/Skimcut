@@ -2,7 +2,7 @@ import SwiftUI
 
 struct LaunchingHomeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var elapsed = 0.0
+    @State private var startedAt: Date?
     @State private var finished = false
 
     private var isGreetingVisible: Bool { !reduceMotion && !finished }
@@ -12,10 +12,13 @@ struct LaunchingHomeView: View {
             .accessibilityHidden(isGreetingVisible)
             .overlay {
                 if isGreetingVisible {
-                    LaunchGreeting(elapsed: elapsed)
-                        .ignoresSafeArea()
-                        .accessibilityHidden(true)
-                        .onTapGesture { finished = true }
+                    TimelineView(.animation(paused: startedAt == nil)) { context in
+                        let elapsed = startedAt.map { context.date.timeIntervalSince($0) } ?? 0
+                        LaunchGreeting(elapsed: min(LaunchGreeting.duration, max(0, elapsed)))
+                    }
+                    .ignoresSafeArea()
+                    .accessibilityHidden(true)
+                    .onTapGesture { finished = true }
                 }
             }
             .task {
@@ -24,23 +27,18 @@ struct LaunchingHomeView: View {
                     finished = true
                     return
                 }
-                withAnimation(.linear(duration: LaunchGreeting.duration), completionCriteria: .logicallyComplete) {
-                    elapsed = LaunchGreeting.duration
-                } completion: {
-                    finished = true
-                }
+                // Keep the cover alive for the clock-driven sequence, even if
+                // SwiftUI coalesces the first updates during a cold launch.
+                startedAt = .now
+                try? await Task.sleep(for: .seconds(LaunchGreeting.duration))
+                finished = true
             }
     }
 }
 
-private struct LaunchGreeting: View, Animatable {
+private struct LaunchGreeting: View {
     static let duration = 2.35
-    var elapsed: Double
-
-    var animatableData: Double {
-        get { elapsed }
-        set { elapsed = newValue }
-    }
+    let elapsed: Double
 
     private let mascotSize: CGFloat = 144 // Matches the native launch storyboard.
     private let sourceSize: CGFloat = 172   // The square crop shared by both mascot assets.
