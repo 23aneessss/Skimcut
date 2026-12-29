@@ -45,11 +45,18 @@ struct HomeView: View {
 
                 ScrollView {
                     VStack(spacing: 36) {
-                        Image("LaunchMascot")
-                            .resizable()
-                            .frame(width: 63, height: 63)
-                            .frame(width: 88, height: 88)
-                            .background(ink, in: RoundedRectangle(cornerRadius: 26))
+                        HomeMascot()
+                            .opacity(greetingInProgress ? 0 : 1)
+                            .background {
+                                if greetingInProgress {
+                                    GeometryReader { mascot in
+                                        Color.clear.preference(
+                                            key: HomeMascotFrameKey.self,
+                                            value: mascot.frame(in: .global)
+                                        )
+                                    }
+                                }
+                            }
                             .accessibilityHidden(true)
 
                         layout {
@@ -88,6 +95,28 @@ struct HomeView: View {
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(NetworkButtonStyle())
+    }
+}
+
+struct HomeMascot: View {
+    static let markSize: CGFloat = 63
+    static let tileSize: CGFloat = 88
+    static let radius: CGFloat = 26
+    static let ink = Color(red: 27.0 / 255, green: 21.0 / 255, blue: 54.0 / 255)
+
+    var body: some View {
+        Image("LaunchMascot")
+            .resizable()
+            .frame(width: Self.markSize, height: Self.markSize)
+            .frame(width: Self.tileSize, height: Self.tileSize)
+            .background(Self.ink, in: RoundedRectangle(cornerRadius: Self.radius))
+    }
+}
+
+struct HomeMascotFrameKey: PreferenceKey {
+    static let defaultValue: CGRect? = nil
+    static func reduce(value: inout CGRect?, nextValue: () -> CGRect?) {
+        value = nextValue() ?? value
     }
 }
 

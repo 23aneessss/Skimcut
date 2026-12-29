@@ -4,17 +4,24 @@ struct LaunchingHomeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var startedAt: Date?
     @State private var finished = false
+    @State private var homeMascotFrame: CGRect?
 
     private var isGreetingVisible: Bool { !reduceMotion && !finished }
 
     var body: some View {
         HomeView(greetingInProgress: isGreetingVisible)
+            .onPreferenceChange(HomeMascotFrameKey.self) { frame in
+                if let frame { homeMascotFrame = frame }
+            }
             .accessibilityHidden(isGreetingVisible)
             .overlay {
                 if isGreetingVisible {
                     TimelineView(.animation(paused: startedAt == nil)) { context in
                         let elapsed = startedAt.map { context.date.timeIntervalSince($0) } ?? 0
-                        LaunchGreeting(elapsed: min(LaunchGreeting.duration, max(0, elapsed)))
+                        LaunchGreeting(
+                            elapsed: min(LaunchGreeting.duration, max(0, elapsed)),
+                            homeMascotFrame: homeMascotFrame
+                        )
                     }
                     .ignoresSafeArea()
                     .accessibilityHidden(true)
@@ -37,8 +44,9 @@ struct LaunchingHomeView: View {
 }
 
 private struct LaunchGreeting: View {
-    static let duration = 2.60
+    static let duration = 3.0
     let elapsed: Double
+    let homeMascotFrame: CGRect?
 
     private let mascotSize: CGFloat = 144 // Matches the native launch storyboard.
     private let sourceSize: CGFloat = 172   // The square crop shared by both mascot assets.
@@ -64,49 +72,69 @@ private struct LaunchGreeting: View {
         let logoRise = sample([(1.12, 0), (1.49, -27)])
         let slogan = sample([(1.19, 0), (1.49, 1)])
         let trace = sample([(0.24, 0), (0.34, 0.58), (0.46, 0.47), (0.61, 0)])
-        let exitLift = sample([(2.22, 0), (2.50, -22)])
-        let exitOpacity = sample([(2.24, 1), (2.49, 0)])
-        let cut = sample([(2.27, 0), (Self.duration, 1)])
+        let exitOpacity = sample([(2.19, 1), (2.43, 0)])
+        let cut = sample([(2.32, 0), (2.94, 1)])
+        let settle = sample([(2.19, 0), (2.95, 1)])
+        let tile = sample([(2.55, 0), (2.88, 1)])
         let airborne = max(0, ground - verticalOffset) / flightHeight
         let shadow = sample([(0, 0), (0.17, 0.27), (1.02, 0.27), (1.17, 0)])
 
-        ZStack {
-            Color("LaunchIndigo")
+        GeometryReader { geometry in
+            let canvas = geometry.frame(in: .global)
+            let target = homeMascotFrame.flatMap { canvas.contains($0) ? $0 : nil }
+            let x = target.map { (1 - settle) * drift + settle * ($0.midX - canvas.midX) } ?? drift
+            let y = verticalOffset + logoRise
+            let offsetY = target.map { (1 - settle) * y + settle * ($0.midY - canvas.midY) } ?? y
+            let scale = target == nil ? 1 : 1 + settle * (HomeMascot.markSize / mascotSize - 1)
+
             ZStack {
-                Ellipse()
-                    .fill(eyeInk)
-                    .frame(width: 76, height: 11)
-                    .scaleEffect(x: 1 - 0.38 * airborne, y: 1 - 0.32 * airborne)
-                    .opacity(shadow * (1 - 0.68 * airborne))
-                    .offset(x: drift, y: 67 + ground)
-                VStack(alignment: .trailing, spacing: 7) {
-                    Capsule().frame(width: 31, height: 3)
-                    Capsule().frame(width: 15, height: 2)
-                        .offset(x: -10)
+                ZStack {
+                    Color("LaunchIndigo")
+                    Ellipse()
+                        .fill(eyeInk)
+                        .frame(width: 76, height: 11)
+                        .scaleEffect(x: 1 - 0.38 * airborne, y: 1 - 0.32 * airborne)
+                        .opacity(shadow * (1 - 0.68 * airborne))
+                        .offset(x: drift, y: 67 + ground)
+                    VStack(alignment: .trailing, spacing: 7) {
+                        Capsule().frame(width: 31, height: 3)
+                        Capsule().frame(width: 15, height: 2)
+                            .offset(x: -10)
+                    }
+                        .foregroundStyle(Color(red: 0.82, green: 0.77, blue: 1))
+                        .scaleEffect(x: 0.4 + 0.6 * trace, y: 1, anchor: .trailing)
+                        .rotationEffect(.degrees(-34))
+                        .opacity(trace)
+                        .offset(x: drift - 67, y: verticalOffset + 19)
+                    Text("See what you came for.")
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .multilineTextAlignment(.center)
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                        .padding(.horizontal, 24)
+                        .opacity(slogan * exitOpacity)
+                        .offset(y: 68 + 9 * (1 - slogan))
                 }
-                    .foregroundStyle(Color(red: 0.82, green: 0.77, blue: 1))
-                    .scaleEffect(x: 0.4 + 0.6 * trace, y: 1, anchor: .trailing)
-                    .rotationEffect(.degrees(-34))
-                    .opacity(trace)
-                    .offset(x: drift - 67, y: verticalOffset + 19)
-                mascot(leftEye: leftEye, rightEye: rightEye, glanceX: glanceX, glanceY: glanceY)
-                    .scaleEffect(x: 1 / stretch, y: stretch, anchor: .bottom)
-                    .rotation3DEffect(.degrees(turn), axis: (x: 0.22, y: 1, z: 0), perspective: 0.68)
-                    .rotationEffect(.degrees(tilt))
-                    .offset(x: drift, y: verticalOffset + logoRise)
-                Text("See what you came for.")
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .multilineTextAlignment(.center)
-                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-                    .padding(.horizontal, 24)
-                    .opacity(slogan)
-                    .offset(y: 68 + 9 * (1 - slogan))
+                .clipShape(LaunchCut(progress: cut))
+
+                ZStack {
+                    if target != nil {
+                        RoundedRectangle(cornerRadius: HomeMascot.radius)
+                            .fill(HomeMascot.ink)
+                            .frame(width: HomeMascot.tileSize, height: HomeMascot.tileSize)
+                            .scaleEffect(0.9 + 0.1 * tile)
+                            .opacity(tile)
+                    }
+                    mascot(leftEye: leftEye, rightEye: rightEye, glanceX: glanceX, glanceY: glanceY)
+                        .scaleEffect(x: 1 / stretch, y: stretch, anchor: .bottom)
+                        .rotation3DEffect(.degrees(turn), axis: (x: 0.22, y: 1, z: 0), perspective: 0.68)
+                        .rotationEffect(.degrees(tilt))
+                        .scaleEffect(scale)
+                }
+                .offset(x: x, y: offsetY)
+                .opacity(target == nil ? exitOpacity : 1)
             }
-            .opacity(exitOpacity)
-            .offset(y: exitLift)
         }
-        .clipShape(LaunchCut(progress: cut))
     }
 
     private var verticalOffset: Double {
