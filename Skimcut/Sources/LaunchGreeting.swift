@@ -37,38 +37,38 @@ struct LaunchingHomeView: View {
 }
 
 private struct LaunchGreeting: View {
-    static let duration = 2.35
+    static let duration = 2.60
     let elapsed: Double
 
     private let mascotSize: CGFloat = 144 // Matches the native launch storyboard.
     private let sourceSize: CGFloat = 172   // The square crop shared by both mascot assets.
     private let pushOff = 0.21
-    private let impact = 0.72
-    private let secondLanding = 0.97
+    private let impact = 0.76
+    private let secondLanding = 1.01
     private let ground: Double = 4
+    private let flightHeight: Double = 50
     private let eyeInk = Color(red: 27.0 / 255, green: 21.0 / 255, blue: 54.0 / 255)
-    private let citron = Color(red: 223.0 / 255, green: 1, blue: 82.0 / 255)
 
     var body: some View {
-        let tilt = sample([(0, 0), (pushOff, -12), (0.49, 28), (0.77, -7), (0.91, 3), (1.09, 0)])
-        let drift = sample([(0, 0), (pushOff, -7), (0.48, 17), (impact, 21), (0.89, 8), (1.09, 0)])
+        let tilt = sample([(0, 0), (pushOff, -14), (0.47, 30), (0.79, -9), (0.94, 4), (1.17, 0)])
+        let turn = sample([(0, 0), (pushOff, -13), (0.45, 34), (0.71, 8), (0.83, -8), (1.16, 0)])
+        let drift = sample([(0, 0), (pushOff, -12), (0.48, 20), (impact, 30), (0.91, 12), (1.16, 0)])
         let stretch = sample([
-            (0, 1), (pushOff, 0.87), (0.31, 1.075), (0.49, 1), (0.64, 1.06),
-            (impact + 0.03, 0.82), (0.83, 1.045), (secondLanding, 0.95), (1.09, 1)
+            (0, 1), (pushOff, 0.84), (0.29, 1.12), (0.48, 1), (0.70, 1.08),
+            (impact + 0.035, 0.79), (0.88, 1.06), (secondLanding, 0.94), (1.16, 1)
         ])
-        let glanceX = sample([(0, 0), (0.12, 0), (pushOff, 4), (0.58, 3), (0.80, 0)])
-        let glanceY = sample([(0, 0), (pushOff, 0), (0.48, -2), (0.67, 2), (0.85, 0)])
-        let leftEye = sample([(0.71, 1), (0.77, 0.62), (0.88, 1)])
-        let rightEye = sample([(0.78, 1), (0.84, 0), (0.90, 0), (1.07, 1)])
-        let logoRise = sample([(1.09, 0), (1.44, -28)])
-        let slogan = sample([(1.16, 0), (1.45, 1)])
-        let trace = sample([(0.24, 0), (0.36, 0.86), (0.54, 0)])
-        let underline = sample([(1.32, 0), (1.58, 1)])
-        let exitLift = sample([(1.98, 0), (2.19, -12)])
-        let exitOpacity = sample([(2.02, 1), (2.21, 0)])
-        let cut = sample([(2.05, 0), (Self.duration, 1)])
-        let airborne = max(0, ground - verticalOffset) / 44
-        let shadow = sample([(0, 0), (0.17, 0.26), (1.04, 0.26), (1.17, 0)])
+        let glanceX = sample([(0, 0), (0.08, 0), (pushOff, 5), (0.57, 5), (0.83, 0)])
+        let glanceY = sample([(0, 0), (pushOff, 3), (0.44, -3), (0.69, 4), (0.91, 0)])
+        let leftEye = sample([(0.72, 1), (0.785, 0.44), (0.93, 1)])
+        let rightEye = sample([(0.83, 1), (0.89, 0), (0.97, 0), (1.16, 1)])
+        let logoRise = sample([(1.12, 0), (1.49, -27)])
+        let slogan = sample([(1.19, 0), (1.49, 1)])
+        let trace = sample([(0.24, 0), (0.34, 0.58), (0.46, 0.47), (0.61, 0)])
+        let exitLift = sample([(2.22, 0), (2.50, -22)])
+        let exitOpacity = sample([(2.24, 1), (2.49, 0)])
+        let cut = sample([(2.27, 0), (Self.duration, 1)])
+        let airborne = max(0, ground - verticalOffset) / flightHeight
+        let shadow = sample([(0, 0), (0.17, 0.27), (1.02, 0.27), (1.17, 0)])
 
         ZStack {
             Color("LaunchIndigo")
@@ -79,32 +79,29 @@ private struct LaunchGreeting: View {
                     .scaleEffect(x: 1 - 0.38 * airborne, y: 1 - 0.32 * airborne)
                     .opacity(shadow * (1 - 0.68 * airborne))
                     .offset(x: drift, y: 67 + ground)
-                Capsule()
-                    .fill(citron)
-                    .frame(width: 32, height: 3)
-                    .scaleEffect(x: 0.35 + 0.65 * trace, y: 1, anchor: .trailing)
-                    .rotationEffect(.degrees(-28))
+                VStack(alignment: .trailing, spacing: 7) {
+                    Capsule().frame(width: 31, height: 3)
+                    Capsule().frame(width: 15, height: 2)
+                        .offset(x: -10)
+                }
+                    .foregroundStyle(Color(red: 0.82, green: 0.77, blue: 1))
+                    .scaleEffect(x: 0.4 + 0.6 * trace, y: 1, anchor: .trailing)
+                    .rotationEffect(.degrees(-34))
                     .opacity(trace)
-                    .offset(x: drift - 62, y: verticalOffset + 28)
+                    .offset(x: drift - 67, y: verticalOffset + 19)
                 mascot(leftEye: leftEye, rightEye: rightEye, glanceX: glanceX, glanceY: glanceY)
                     .scaleEffect(x: 1 / stretch, y: stretch, anchor: .bottom)
+                    .rotation3DEffect(.degrees(turn), axis: (x: 0.22, y: 1, z: 0), perspective: 0.68)
                     .rotationEffect(.degrees(tilt))
                     .offset(x: drift, y: verticalOffset + logoRise)
-                VStack(spacing: 9) {
-                    Text("Un clip à la fois.")
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .multilineTextAlignment(.center)
-                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-                    Capsule()
-                        .fill(citron)
-                        .frame(width: 36, height: 3)
-                        .scaleEffect(x: underline, y: 1, anchor: .leading)
-                        .opacity(underline)
-                }
-                .padding(.horizontal, 24)
-                .opacity(slogan)
-                .offset(y: 72 + 9 * (1 - slogan))
+                Text("See what you came for.")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .multilineTextAlignment(.center)
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                    .padding(.horizontal, 24)
+                    .opacity(slogan)
+                    .offset(y: 68 + 9 * (1 - slogan))
             }
             .opacity(exitOpacity)
             .offset(y: exitLift)
@@ -114,9 +111,9 @@ private struct LaunchGreeting: View {
 
     private var verticalOffset: Double {
         if elapsed < pushOff { return sample([(0, 0), (pushOff, ground)]) }
-        if elapsed < impact { return jump(from: pushOff, to: impact, height: 44) }
-        if elapsed < secondLanding { return jump(from: impact, to: secondLanding, height: 10) }
-        return sample([(secondLanding, ground), (1.09, 0)])
+        if elapsed < impact { return jump(from: pushOff, to: impact, height: flightHeight) }
+        if elapsed < secondLanding { return jump(from: impact, to: secondLanding, height: 13) }
+        return sample([(secondLanding, ground), (1.16, 0)])
     }
 
     // The arc slows at its peak and accelerates into the ground.
