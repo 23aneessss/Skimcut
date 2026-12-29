@@ -50,34 +50,43 @@ private struct LaunchGreeting: View {
 
     private let mascotSize: CGFloat = 144 // Matches the native launch storyboard.
     private let sourceSize: CGFloat = 172   // The square crop shared by both mascot assets.
-    private let pushOff = 0.21
-    private let impact = 0.76
-    private let secondLanding = 1.01
+    // Use the artwork's lower edge as the contact point during the squash.
+    private let sole = UnitPoint(x: 0.5, y: 156.0 / 172)
+    private let pushOff = 0.20
+    private let impact = 0.71
+    private let rebound = 0.79
+    private let secondLanding = 1.03
     private let ground: Double = 4
     private let flightHeight: Double = 50
+    private let takeoffX: Double = -9
+    private let impactX: Double = 29
     private let eyeInk = Color(red: 27.0 / 255, green: 21.0 / 255, blue: 54.0 / 255)
 
     var body: some View {
-        let tilt = sample([(0, 0), (pushOff, -14), (0.47, 30), (0.79, -9), (0.94, 4), (1.17, 0)])
-        let turn = sample([(0, 0), (pushOff, -13), (0.45, 34), (0.71, 8), (0.83, -8), (1.16, 0)])
-        let drift = sample([(0, 0), (pushOff, -12), (0.48, 20), (impact, 30), (0.91, 12), (1.16, 0)])
+        let tilt = sample([(0, 0), (pushOff, -12), (0.46, 28), (impact, 5), (0.76, -8), (0.93, 5), (1.10, -3), (1.35, 0)])
+        let turn = sample([(0, 0), (pushOff, -12), (0.43, 27), (impact, 7), (0.83, -8), (1.29, 0)])
+        let drift = horizontalOffset
         let stretch = sample([
-            (0, 1), (pushOff, 0.84), (0.29, 1.12), (0.48, 1), (0.70, 1.08),
-            (impact + 0.035, 0.79), (0.88, 1.06), (secondLanding, 0.94), (1.16, 1)
+            (0, 1), (pushOff, 0.86), (0.28, 1.11), (0.47, 1), (0.67, 1.04),
+            (impact, 1), (0.75, 0.80), (rebound, 1.045), (0.91, 1.02),
+            (secondLanding, 0.94), (1.18, 1)
         ])
-        let glanceX = sample([(0, 0), (0.08, 0), (pushOff, 5), (0.57, 5), (0.83, 0)])
-        let glanceY = sample([(0, 0), (pushOff, 3), (0.44, -3), (0.69, 4), (0.91, 0)])
-        let leftEye = sample([(0.72, 1), (0.785, 0.44), (0.93, 1)])
-        let rightEye = sample([(0.83, 1), (0.89, 0), (0.97, 0), (1.16, 1)])
-        let logoRise = sample([(1.12, 0), (1.49, -27)])
-        let slogan = sample([(1.19, 0), (1.49, 1)])
+        let glanceX = sample([(0, 0), (0.04, 0), (0.13, 4), (0.55, 4), (0.82, 0)])
+        let glanceY = sample([(0, 0), (0.15, 2), (0.40, -3), (0.65, 4), (0.88, 0)])
+        let leftEye = sample([(0.68, 1), (0.745, 0.48), (0.86, 1), (1.06, 1), (1.17, 0.89), (1.32, 1)])
+        let rightEye = sample([
+            (0.69, 1), (0.759, 0.48), (0.87, 1),
+            (1.01, 1), (1.075, 0), (1.15, 0), (1.33, 1)
+        ])
+        let logoRise = sample([(1.18, 0), (1.53, -27)])
+        let slogan = sample([(1.25, 0), (1.57, 1)])
         let trace = sample([(0.24, 0), (0.34, 0.58), (0.46, 0.47), (0.61, 0)])
         let exitOpacity = sample([(2.19, 1), (2.43, 0)])
         let cut = sample([(2.32, 0), (2.94, 1)])
         let settle = sample([(2.19, 0), (2.95, 1)])
         let tile = sample([(2.55, 0), (2.88, 1)])
         let airborne = max(0, ground - verticalOffset) / flightHeight
-        let shadow = sample([(0, 0), (0.17, 0.27), (1.02, 0.27), (1.17, 0)])
+        let shadow = sample([(0, 0), (0.16, 0.27), (impact, 0.29), (0.75, 0.36), (1.02, 0.25), (1.22, 0)])
 
         GeometryReader { geometry in
             let canvas = geometry.frame(in: .global)
@@ -95,7 +104,7 @@ private struct LaunchGreeting: View {
                         .frame(width: 76, height: 11)
                         .scaleEffect(x: 1 - 0.38 * airborne, y: 1 - 0.32 * airborne)
                         .opacity(shadow * (1 - 0.68 * airborne))
-                        .offset(x: drift, y: 67 + ground)
+                        .offset(x: drift, y: mascotSize * (sole.y - 0.5) + ground + 3)
                     VStack(alignment: .trailing, spacing: 7) {
                         Capsule().frame(width: 31, height: 3)
                         Capsule().frame(width: 15, height: 2)
@@ -126,7 +135,7 @@ private struct LaunchGreeting: View {
                             .opacity(tile)
                     }
                     mascot(leftEye: leftEye, rightEye: rightEye, glanceX: glanceX, glanceY: glanceY)
-                        .scaleEffect(x: 1 / stretch, y: stretch, anchor: .bottom)
+                        .scaleEffect(x: 1 / stretch, y: stretch, anchor: sole)
                         .rotation3DEffect(.degrees(turn), axis: (x: 0.22, y: 1, z: 0), perspective: 0.68)
                         .rotationEffect(.degrees(tilt))
                         .scaleEffect(scale)
@@ -140,8 +149,25 @@ private struct LaunchGreeting: View {
     private var verticalOffset: Double {
         if elapsed < pushOff { return sample([(0, 0), (pushOff, ground)]) }
         if elapsed < impact { return jump(from: pushOff, to: impact, height: flightHeight) }
-        if elapsed < secondLanding { return jump(from: impact, to: secondLanding, height: 13) }
-        return sample([(secondLanding, ground), (1.16, 0)])
+        if elapsed < rebound { return ground }
+        if elapsed < secondLanding { return jump(from: rebound, to: secondLanding, height: 12) }
+        return sample([(secondLanding, ground), (1.19, 0)])
+    }
+
+    private var horizontalOffset: Double {
+        if elapsed < pushOff { return sample([(0, 0), (pushOff, takeoffX)]) }
+
+        let speed = (impactX - takeoffX) / (impact - pushOff)
+        if elapsed < impact { return takeoffX + speed * (elapsed - pushOff) }
+
+        // Carry momentum into the squash, then ease out as the mascot settles.
+        let contactTime = rebound - impact
+        if elapsed < rebound {
+            let progress = (elapsed - impact) / contactTime
+            return impactX + speed * contactTime * (progress - progress * progress / 2)
+        }
+        let contactEnd = impactX + speed * contactTime / 2
+        return sample([(rebound, contactEnd), (secondLanding, 12), (1.23, 0)])
     }
 
     // The arc slows at its peak and accelerates into the ground.
